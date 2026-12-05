@@ -80,7 +80,7 @@ function Tarjeta({ item, onOpen }) {
       </span>
 
       <div className="mt-6">
-        <h4 className="m-0 mb-2 font-display text-[clamp(1.25rem,2vw,1.8rem)] font-extrabold leading-[1.02] tracking-[-.01em] drop-shadow-[0_2px_12px_rgba(12,8,9,.9)]">
+        <h4 className="m-0 mb-2 font-display text-[clamp(1.25rem,2vw,1.8rem)] font-semibold leading-[1.1] tracking-[0] drop-shadow-[0_2px_12px_rgba(12,8,9,.9)]">
           {item.titulo}
         </h4>
         <p className="m-0 text-[.92rem] text-white/75 drop-shadow-[0_1px_8px_rgba(12,8,9,.9)]">{item.texto}</p>
@@ -141,7 +141,7 @@ function Detalle({ item, onClose }) {
         <span className="font-mono text-[.62rem] tracking-[.02em] text-[var(--acc)]">
           {item.tag}
         </span>
-        <h3 className="m-0 mb-4 mt-3 max-w-[18ch] font-display text-[clamp(1.6rem,3.4vw,2.5rem)] font-extrabold leading-[.98] tracking-[-.01em]">
+        <h3 className="m-0 mb-4 mt-3 max-w-[18ch] font-display text-[clamp(1.6rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[0]">
           {item.titulo}
         </h3>
 

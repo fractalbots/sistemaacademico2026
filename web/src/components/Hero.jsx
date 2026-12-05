@@ -21,7 +21,7 @@ ScrollTrigger.config({ ignoreMobileResize: true });
  * foto o el video de portada.
  */
 const FULL = "inset(0% 0% 0% 0% round 0px)";
-const SMALL = "inset(60% 5% 8% 58% round 20px)";
+const SMALL = "inset(68% 5% 6% 60% round 20px)";
 const SMALL_MOBILE = "inset(80% 6% 4% 6% round 16px)";
 
 function Escudo({ className = "" }) {
@@ -96,11 +96,11 @@ export default function Hero() {
         .to("#hero-filete", { yPercent: -40, ease: "none", duration: 1 }, 0)
         .to("#hero-escudo", { yPercent: -45, rotate: -5, scale: 0.82, ease: "none", duration: 1 }, 0)
         .to("#hero-marca", { yPercent: 35, ease: "none", duration: 1 }, 0)
-        .to("#hero-content", { yPercent: -20, opacity: 0, ease: "power1.in", duration: 0.42 }, 0)
+        .to("#hero-content", { yPercent: -24, opacity: 0, ease: "power1.in", duration: 0.3 }, 0)
         .to("#hero-frame", { clipPath: FULL, ease: "power1.inOut", duration: 1 }, 0)
         .to("#hero-video", { scale: 1, ease: "power1.inOut", duration: 1 }, 0)
         .to("#scroll-hint", { opacity: 0, duration: 0.1 }, 0)
-        .to("#frame-text", { opacity: 1, y: 0, ease: "power2.out", duration: 0.35 }, 0.6);
+        .fromTo("#frame-text", { opacity: 0, y: 40 }, { opacity: 1, y: 0, ease: "power2.out", duration: 0.18 }, 0.82);
     },
     { scope: root }
   );
@@ -141,7 +141,7 @@ export default function Hero() {
             id="hero-escudo"
             ref={addMouse}
             data-depth="22"
-            className="absolute right-[4vw] top-[17vh] w-[30vw] max-w-[300px] sm:top-[14vh] sm:w-[34vw] lg:right-[8%] lg:top-[9%] lg:w-[28vw] lg:max-w-[430px]"
+            className="absolute right-[4vw] top-[17vh] w-[30vw] max-w-[300px] sm:top-[14vh] sm:w-[34vw] lg:right-[7%] lg:top-[max(96px,11vh)] lg:w-[min(26vw,46vh)] lg:max-w-[430px]"
           >
             <Escudo className="w-full drop-shadow-[0_40px_60px_rgba(0,0,0,.55)]" />
           </div>
@@ -174,23 +174,23 @@ export default function Hero() {
         </div>
 
         {/* ---------- texto ---------- */}
-        <div id="hero-content" className="absolute inset-0 z-[4] flex flex-col justify-start pt-[15vh] lg:justify-center lg:pt-6">
+        <div id="hero-content" className="absolute inset-0 z-[4] flex flex-col justify-start pb-6 pt-[max(96px,15vh)] lg:justify-center lg:pb-[72px] lg:pt-[96px]">
           <div className="wrap">
             <p className="hero-in m-0 text-[clamp(.95rem,1.3vw,1.15rem)] font-semibold text-fb-sky">
               Colegio Particular Mixto
             </p>
-            <h1 className="hero-in m-0 mt-2 font-display text-[clamp(3.4rem,11vw,9.5rem)] font-semibold leading-[.95] tracking-[-.005em] text-white drop-shadow-[0_6px_40px_rgba(0,0,0,.5)]">
+            <h1 className="hero-in m-0 mt-2 font-display text-[clamp(2.8rem,min(11vw,15vh),9.5rem)] font-semibold leading-[1] tracking-[0] text-white drop-shadow-[0_6px_40px_rgba(0,0,0,.5)]">
               Charles
               <br />
               Babbage
             </h1>
-            <p className="hero-in m-0 mt-5 max-w-[24ch] font-display text-[clamp(1.2rem,2.1vw,1.75rem)] italic leading-snug text-white">
+            <p className="hero-in m-0 mt-[min(20px,2.4vh)] max-w-[26ch] font-display text-[clamp(1.1rem,min(2.1vw,3.4vh),1.75rem)] italic leading-snug text-white">
               {lema}
             </p>
-            <p className="hero-in m-0 mt-4 max-w-[42ch] text-[clamp(.95rem,1.15vw,1.08rem)] text-white/80">
+            <p className="hero-in m-0 mt-[min(16px,2vh)] max-w-[42ch] text-[clamp(.95rem,1.15vw,1.08rem)] leading-relaxed text-white/80">
               {TEXTOS.hero.texto}
             </p>
-            <div className="hero-in mt-7 flex flex-wrap gap-3">
+            <div className="hero-in mt-[min(28px,3.4vh)] flex flex-wrap gap-3">
               <Button href={ENLACES.sistema} variant="orange">
                 Ingresar al Sistema Académico
               </Button>
@@ -203,7 +203,7 @@ export default function Hero() {
 
         <div
           id="scroll-hint"
-          className="absolute bottom-5 left-[5vw] z-[5] hidden items-center gap-3 text-[.85rem] text-white/70 lg:flex"
+          className="absolute bottom-5 left-[5vw] z-[5] hidden items-center gap-3 text-[.85rem] text-white/70 lg:flex [@media(max-height:780px)]:!hidden"
         >
           <i className="block h-px w-10 bg-fb-sky" />
           Baja para conocer el colegio

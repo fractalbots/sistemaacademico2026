@@ -18,7 +18,7 @@ export default function Trayectoria() {
           {TRAYECTORIA.map((t, i) => (
             <Reveal key={`${t.yr}-${t.ev}`} delay={i * 0.04}>
               <div className="group relative grid items-baseline gap-[22px] border-b border-ink/10 py-6 md:grid-cols-[120px_1fr_240px]">
-                <span className="font-display text-[1.6rem] font-extrabold tracking-[-.01em]">{t.yr}</span>
+                <span className="font-display text-[1.6rem] font-semibold tracking-[0]">{t.yr}</span>
                 <span className="text-[1.05rem] font-semibold">
                   <i className={`mr-[9px] inline-block h-[9px] w-[9px] rounded-full align-middle ${t.m}`} />
                   {t.ev}

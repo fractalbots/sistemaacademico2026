@@ -11,7 +11,7 @@ function Item({ q, a, open, onToggle }) {
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="relative w-full cursor-pointer border-0 bg-transparent py-6 pl-0 pr-11 text-left font-display text-[clamp(1.05rem,1.9vw,1.5rem)] font-extrabold leading-tight tracking-[-.01em] text-white"
+        className="relative w-full cursor-pointer border-0 bg-transparent py-6 pl-0 pr-11 text-left font-display text-[clamp(1.05rem,1.9vw,1.5rem)] font-semibold leading-tight tracking-[0] text-white"
       >
         {q}
         <span

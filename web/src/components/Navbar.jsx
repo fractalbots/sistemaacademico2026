@@ -117,7 +117,7 @@ export default function Navbar() {
               key={n.href}
               href={n.href}
               onClick={(e) => go(e, n.href)}
-              className="block border-b border-white/10 py-[6px] font-display text-[clamp(2rem,9vw,3.2rem)] font-extrabold leading-[1.05] tracking-[-.01em] hover:text-fb-sky"
+              className="block border-b border-white/10 py-[6px] font-display text-[clamp(2rem,9vw,3.2rem)] font-semibold leading-[1.05] tracking-[0] hover:text-fb-sky"
             >
               {n.label}
             </a>
@@ -126,7 +126,7 @@ export default function Navbar() {
             href={ENLACES.sistema}
             target="_blank"
             rel="noopener"
-            className="block border-b border-white/10 py-[6px] font-display text-[clamp(2rem,9vw,3.2rem)] font-extrabold leading-[1.05] tracking-[-.01em] text-fb-sky"
+            className="block border-b border-white/10 py-[6px] font-display text-[clamp(2rem,9vw,3.2rem)] font-semibold leading-[1.05] tracking-[0] text-fb-sky"
           >
             Sistema Académico ↗
           </a>
@@ -134,7 +134,7 @@ export default function Navbar() {
             href={ENLACES.aulaVirtual}
             target="_blank"
             rel="noopener"
-            className="block border-b border-white/10 py-[6px] font-display text-[clamp(2rem,9vw,3.2rem)] font-extrabold leading-[1.05] tracking-[-.01em] text-fb-green"
+            className="block border-b border-white/10 py-[6px] font-display text-[clamp(2rem,9vw,3.2rem)] font-semibold leading-[1.05] tracking-[0] text-fb-green"
           >
             Aula virtual ↗
           </a>

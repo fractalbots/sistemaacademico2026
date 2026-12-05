@@ -18,7 +18,7 @@ export default function Makerspace() {
             {FILOSOFIA.puntos.map((p, i) => (
               <Reveal key={p.t} delay={i * 0.06}>
                 <div className="h-full bg-paper p-6">
-                  <h4 className="m-0 mb-2 font-display text-[1.05rem] font-extrabold tracking-[-.01em] text-fb-purple">
+                  <h4 className="m-0 mb-2 font-display text-[1.05rem] font-semibold tracking-[0] text-fb-purple">
                     {p.t}
                   </h4>
                   <p className="m-0 text-[.88rem] text-ink/60">{p.d}</p>

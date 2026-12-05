@@ -26,7 +26,7 @@ export default function Lineas() {
             <span className="absolute inset-x-0 bottom-0 h-[3px] origin-left scale-x-0 bg-[var(--acc)] transition-transform duration-[600ms] ease-soft group-hover:scale-x-100" />
             <div>
               <span className="font-mono text-[.66rem] tracking-[.02em] text-[var(--acc)]">{l.num}</span>
-              <h3 className="my-4 whitespace-pre-line font-display text-[clamp(1.7rem,2.9vw,2.6rem)] font-extrabold leading-[.95] tracking-[-.01em]">
+              <h3 className="my-4 whitespace-pre-line font-display text-[clamp(1.7rem,2.9vw,2.6rem)] font-semibold leading-[1.1] tracking-[0]">
                 {l.titulo}
               </h3>
               <p className="m-0 mb-[22px] text-[.98rem] text-white/60">{l.texto}</p>

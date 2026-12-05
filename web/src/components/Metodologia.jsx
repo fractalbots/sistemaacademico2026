@@ -20,9 +20,9 @@ export default function Metodologia() {
           {METODO.map((m, i) => (
             <Reveal key={m.n + m.t} delay={i * 0.05}>
               <div className="grid grid-cols-[64px_1fr] gap-[18px] border-b border-white/10 py-[26px] transition-[padding] duration-500 ease-soft hover:pl-[14px]">
-                <b className="font-display text-[2.2rem] font-extrabold leading-none text-fb-sky">{m.n}</b>
+                <b className="font-display text-[2.2rem] font-semibold leading-none text-fb-sky">{m.n}</b>
                 <div>
-                  <h4 className="m-0 mb-[6px] font-display text-[1.5rem] font-extrabold leading-none tracking-[-.01em]">
+                  <h4 className="m-0 mb-[6px] font-display text-[1.5rem] font-semibold leading-none tracking-[0]">
                     {m.t}
                   </h4>
                   <p className="m-0 text-[.95rem] text-white/60">{m.d}</p>

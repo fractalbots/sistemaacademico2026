@@ -14,7 +14,7 @@ export default function Marquee() {
         {items.map((m, i) => (
           <span
             key={`${m}-${i}`}
-            className="flex items-center gap-[26px] px-[26px] font-display text-[clamp(1.1rem,2.3vw,1.9rem)] font-extrabold tracking-[-.01em] text-white/90"
+            className="flex items-center gap-[26px] px-[26px] font-display text-[clamp(1.1rem,2.3vw,1.9rem)] font-semibold tracking-[0] text-white/90"
           >
             {m}
             <i className={`block h-[9px] w-[9px] rounded-full ${DOTS[i % 4]}`} />

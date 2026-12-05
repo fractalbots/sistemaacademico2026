@@ -78,7 +78,7 @@ export default function Ruta() {
             >
               <span className="absolute inset-x-0 top-0 h-[5px] bg-[var(--acc)]" />
               <span className="font-mono text-[.66rem] tracking-[.02em] text-[var(--acc)]">{n.num}</span>
-              <h3 className="my-3 font-display text-[1.75rem] font-extrabold leading-[.98] tracking-[-.01em]">
+              <h3 className="my-3 font-display text-[1.75rem] font-semibold leading-[1.1] tracking-[0]">
                 {n.titulo}
               </h3>
               <p className="m-0 mb-5 text-[.95rem] text-ink/60">{n.texto}</p>

@@ -7,7 +7,7 @@ function Stat({ n, label, color }) {
   const [val, ref] = useCounter(n);
   return (
     <div ref={ref} className="bg-paper px-[22px] py-7">
-      <b className={`block font-display text-[clamp(2rem,4.4vw,3.5rem)] font-extrabold leading-none tracking-[-.01em] ${color}`}>
+      <b className={`block font-display text-[clamp(2rem,4.4vw,3.5rem)] font-semibold leading-none tracking-[0] ${color}`}>
         {val}
       </b>
       <span className="mt-[10px] block font-mono text-[.64rem] tracking-[.02em] text-ink/60">

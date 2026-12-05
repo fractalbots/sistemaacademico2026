@@ -54,7 +54,7 @@ function Slide({ item, index, acc }) {
         <span className="font-mono text-[.6rem] tracking-[.02em] text-[var(--acc)]">
           {String(index + 1).padStart(2, "0")}
         </span>
-        <h3 className="m-0 mt-2 font-display text-[1.35rem] font-extrabold leading-none tracking-[-.01em]">
+        <h3 className="m-0 mt-2 font-display text-[1.35rem] font-semibold leading-none tracking-[0]">
           {item.titulo}
         </h3>
         {item.pie && <p className="m-0 mt-[6px] text-[.85rem] text-white/60">{item.pie}</p>}

@@ -40,7 +40,7 @@
     @apply relative py-[clamp(84px,11vw,170px)];
   }
   .display {
-    @apply m-0 font-display font-semibold leading-[1.02] tracking-[-.01em];
+    @apply m-0 font-display font-semibold leading-[1.08] tracking-[0];
     font-optical-sizing: auto;
     text-wrap: balance;
   }
@@ -89,6 +89,9 @@
        El margen negativo compensa para no alterar el ritmo vertical. */
     padding-top: 0.16em;
     margin-top: -0.16em;
+    /* y abajo para las colas de g, p, y */
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
   }
   .rv-word > span {
     @apply inline-block translate-y-[105%] rotate-[4deg] opacity-0;

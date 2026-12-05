@@ -41,7 +41,7 @@ export default function Cta() {
 
         <div className="mx-auto mt-14 grid max-w-[1000px] gap-[18px] text-left md:grid-cols-[1fr_1.4fr]">
           <div className="rounded-[20px] border border-white/10 bg-ink/60 p-7 backdrop-blur-sm">
-            <h4 className="m-0 mb-4 font-display text-[1.3rem] font-extrabold tracking-[-.01em]">Visítanos</h4>
+            <h4 className="m-0 mb-4 font-display text-[1.3rem] font-semibold tracking-[0]">Visítanos</h4>
             <p className="m-0 text-white/70">{CONTACTO.direccion}</p>
             <p className="m-0 mt-3">
               <a href={CONTACTO.tel} className="text-white/80 hover:text-fb-sky">{CONTACTO.telefono}</a>

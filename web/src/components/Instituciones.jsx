@@ -28,7 +28,7 @@ export default function Instituciones() {
             >
               <i className="block h-[34px] w-[34px] rounded-[9px] bg-[var(--acc)]" />
               <div>
-                <h4 className="m-0 mb-2 mt-[14px] font-display text-[1.25rem] font-extrabold leading-none tracking-[-.01em]">
+                <h4 className="m-0 mb-2 mt-[14px] font-display text-[1.25rem] font-semibold leading-none tracking-[0]">
                   {i.t}
                 </h4>
                 <p className="m-0 text-[.9rem] text-ink/60">{i.d}</p>

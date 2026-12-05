@@ -140,7 +140,7 @@ function ProyectoCard({ p }) {
       </div>
 
       <div className="flex flex-1 flex-col p-[26px]">
-        <h4 className="m-0 mb-[10px] font-display text-[1.6rem] font-extrabold leading-none tracking-[-.01em]">
+        <h4 className="m-0 mb-[10px] font-display text-[1.6rem] font-semibold leading-none tracking-[0]">
           {p.titulo}
         </h4>
         <p className="m-0 mb-4 text-[.95rem] text-white/60">{p.texto}</p>
