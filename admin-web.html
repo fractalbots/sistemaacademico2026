@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<title>Página web — Administrador Charles Babbage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --red:#9b1626;--red2:#c41e36;--gold:#b8922a;--gold2:#d4a942;--gold3:#f0c96a;
+  --dark:#1a1a2a;--dark2:#242438;--white:#fff;--bg:#f5f4f1;--bg2:#edecea;
+  --text:#1a1a2e;--text2:#4a4a6a;--text3:#8888aa;--border:#e0ddd6;
+  --shadow:0 2px 14px rgba(0,0,0,.07);--green:#16a34a;--orange:#d97706;
+}
+html,body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:50;background:var(--dark);color:#fff;display:flex;align-items:center;gap:14px;padding:12px 20px;box-shadow:0 2px 16px rgba(0,0,0,.2)}
+.top h1{font-family:'Cinzel',serif;font-size:1rem;font-weight:600;letter-spacing:.04em}
+.top h1 span{display:block;font-size:.58rem;letter-spacing:.2em;color:var(--gold2);opacity:.8}
+.top .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:9px 15px;font:600 .8rem 'DM Sans',sans-serif;cursor:pointer;text-decoration:none;transition:transform .15s,opacity .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1a2e}
+.btn-red{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff}
+.btn-out{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px currentColor;opacity:.85}
+.btn-sm{padding:5px 10px;font-size:.72rem;border-radius:7px}
+.btn-ghost{background:var(--bg2);color:var(--text2)}
+.layout{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - 60px)}
+nav.menu{background:var(--white);border-right:1px solid var(--border);padding:14px 10px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto}
+nav.menu button{display:flex;width:100%;text-align:left;gap:9px;align-items:center;border:0;background:none;padding:10px 12px;border-radius:9px;font:500 .84rem 'DM Sans',sans-serif;color:var(--text2);cursor:pointer}
+nav.menu button:hover{background:var(--bg)}
+nav.menu button.on{background:linear-gradient(135deg,rgba(155,22,38,.1),rgba(155,22,38,.04));color:var(--red);font-weight:700}
+nav.menu .tit{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--text3);padding:12px 12px 6px}
+main{padding:26px clamp(16px,3vw,40px) 120px;max-width:980px}
+.cab{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+.cab h2{font-family:'Cinzel',serif;font-size:1.3rem}
+.cab p{font-size:.84rem;color:var(--text3);margin-top:4px;max-width:60ch;line-height:1.5}
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h3{font-family:'Cinzel',serif;font-size:.92rem;margin-bottom:12px;color:var(--red)}
+.item{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;background:#fdfcfa}
+.item-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.item-head b{font-size:.78rem;color:var(--text3);letter-spacing:.08em;flex:1}
+.campo{margin-bottom:12px}
+.campo label{display:block;font-size:.72rem;font-weight:700;color:var(--text2);margin-bottom:5px;letter-spacing:.02em}
+.campo small{display:block;font-size:.7rem;color:var(--text3);margin-top:4px;line-height:1.4}
+.campo input,.campo textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font:400 .88rem 'DM Sans',sans-serif;color:var(--text);background:#fff}
+.campo textarea{min-height:78px;resize:vertical;line-height:1.5}
+.campo input:focus,.campo textarea:focus{outline:2px solid rgba(212,169,66,.45);border-color:var(--gold2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.img-row{display:flex;gap:12px;align-items:flex-start}
+.img-row .prev{width:120px;height:80px;flex:none;border:1px dashed var(--border);border-radius:9px;background:repeating-conic-gradient(#f3f1ec 0% 25%,#fff 0% 50%) 50%/14px 14px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.64rem;color:var(--text3);text-align:center;padding:4px}
+.img-row .prev img{width:100%;height:100%;object-fit:cover}
+.img-row .der{flex:1;min-width:0}
+.img-row .acc{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.barra{position:fixed;left:250px;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--border);padding:12px clamp(16px,3vw,40px);display:flex;gap:12px;align-items:center;z-index:40}
+.estado{font-size:.8rem;color:var(--text3)}
+.estado.ok{color:var(--green);font-weight:600}
+.estado.err{color:var(--red2);font-weight:600}
+.estado.pend{color:var(--orange);font-weight:600}
+.aviso{padding:12px 14px;border-radius:10px;font-size:.82rem;line-height:1.5;margin-bottom:14px}
+.aviso-warn{background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.25);color:#92400e}
+.aviso-err{background:rgba(155,22,38,.08);border:1px solid rgba(155,22,38,.2);color:var(--red2)}
+.aviso-info{background:rgba(212,169,66,.1);border:1px solid rgba(212,169,66,.3);color:#6b5312}
+.cargando{padding:60px;text-align:center;color:var(--text3)}
+.menu-btn{display:none}
+@media (max-width:820px){
+  .layout{grid-template-columns:1fr}
+  nav.menu{position:fixed;left:0;top:60px;bottom:0;width:260px;z-index:60;transform:translateX(-100%);transition:transform .25s;box-shadow:4px 0 20px rgba(0,0,0,.15)}
+  nav.menu.open{transform:none}
+  .barra{left:0}
+  .grid2{grid-template-columns:1fr}
+  .menu-btn{display:inline-flex}
+  .top h1 span{display:none}
+}
+</style>
+<link rel="stylesheet" href="tema.css"/>
+</head>
+<body>
+
+<div class="top">
+  <button class="btn btn-out btn-sm menu-btn" onclick="document.getElementById('menu').classList.toggle('open')">☰</button>
+  <h1><span>Administrador</span>🌐 Página web del colegio</h1>
+  <div class="sp"></div>
+  <a class="btn btn-out btn-sm" id="ver-web" target="_blank" rel="noopener" style="display:none">Ver la web ↗</a>
+  <a class="btn btn-out btn-sm" href="admin.html">← Volver al panel</a>
+</div>
+
+<div class="layout">
+  <nav class="menu" id="menu"></nav>
+  <main id="main"><div class="cargando">Cargando…</div></main>
+</div>
+
+<div class="barra" id="barra" style="display:none">
+  <button class="btn btn-red" id="btn-guardar" onclick="guardar()">💾 Guardar cambios</button>
+  <button class="btn btn-ghost" id="btn-deshacer" onclick="deshacer()">Deshacer</button>
+  <span class="estado" id="estado"></span>
+</div>
+
+<script>
+/* ======================================================================
+   admin-web.html — Editor de la página web pública del colegio
+   Lee y guarda la tabla public.web_contenido (una fila por sección).
+   Las fotos se suben a Storage, carpeta "web" (pública).
+   Requiere haber ejecutado supabase/03_pagina_web.sql
+   ====================================================================== */
+const SUPA_URL = 'https://lesomndhkrihswsxmbom.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxlc29tbmRoa3JpaHN3c3htYm9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzOTI5ODYsImV4cCI6MjA4ODk2ODk4Nn0.VDE12Q-sl_y5_l4_vYvC0Qxgom_p2U6Ywd6SpH2mfXk';
+const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+
+const TOKENS = 'Puedes escribir una dirección completa (https://…) o un atajo: {sistema}, {aulaVirtual}, {inscripciones}, {matriculas}, {asesor}, {malla}, {hojaMatricula}.';
+
+/* ---------- Qué se puede editar en cada sección ----------
+   tipos: texto, parrafo, numero, enlace, imagen, video, archivo, lineas (una por línea),
+          grupo (objeto con campos), lista (varios elementos con campos) */
+const SECCIONES = [
+  { t:'Contenido' },
+  { id:'textos', icono:'✏️', nombre:'Títulos y textos', ayuda:'Los títulos, subtítulos y párrafos de cada parte de la página.',
+    tipo:'grupos', grupos:[
+      { k:'hero', t:'Portada', campos:[
+        {k:'eyebrow', l:'Línea pequeña de arriba'},
+        {k:'titulo', l:'Título grande', ayuda:'La 2.ª palabra sale con borde y la 3.ª en dorado.'},
+        {k:'texto', l:'Texto bajo el título', tipo:'parrafo'},
+        {k:'lema', l:'Lema (ventana que se abre al bajar)'},
+        {k:'lemaSub', l:'Segunda línea del lema'} ]},
+      { k:'galeria', t:'Galería', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'}]},
+      { k:'nosotros', t:'Nuestro colegio', campos:[
+        {k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},
+        {k:'texto', l:'Párrafo principal', tipo:'parrafo'},{k:'texto2', l:'Segundo párrafo', tipo:'parrafo'},
+        {k:'cita', l:'Frase destacada'} ]},
+      { k:'plataformas', t:'Mi colegio en línea', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'texto', l:'Texto', tipo:'parrafo'}]},
+      { k:'filosofia', t:'Misión y visión', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'}]},
+      { k:'servicios', t:'Servicios', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'texto', l:'Texto', tipo:'parrafo'}]},
+      { k:'instalaciones', t:'Instalaciones', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'texto', l:'Texto', tipo:'parrafo'}]},
+      { k:'cursos', t:'Cursos', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'nota', l:'Nota a la derecha'}]},
+      { k:'steam', t:'Metodología STEAM', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'texto', l:'Texto', tipo:'parrafo'}]},
+      { k:'reconocimientos', t:'Reconocimientos', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'texto', l:'Texto', tipo:'parrafo'}]},
+      { k:'noticias', t:'Noticias', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'}]},
+      { k:'admisiones', t:'Admisiones', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'texto', l:'Texto', tipo:'parrafo'}]},
+      { k:'faq', t:'Preguntas frecuentes', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'}]},
+      { k:'contacto', t:'Contacto', campos:[{k:'eyebrow', l:'Etiqueta'},{k:'titulo', l:'Título'},{k:'chips', l:'Etiquetas (una por línea)', tipo:'lineas'}]},
+      { k:'pie', t:'Pie de página', campos:[{k:'descripcion', l:'Frase bajo el logo'},{k:'credito', l:'Crédito (abajo a la derecha)'}]}
+    ]},
+  { id:'noticias', icono:'📰', nombre:'Noticias', ayuda:'Tarjetas de noticias. La primera de la lista sale primero.',
+    tipo:'lista', nuevo:{titulo:'Nueva noticia', texto:'', media:'', enlace:'', stack:[]}, nombreItem:'titulo',
+    campos:[
+      {k:'titulo', l:'Título'},
+      {k:'texto', l:'Texto', tipo:'parrafo'},
+      {k:'media', l:'Foto', tipo:'imagen', ayuda:'Horizontal, 16:10. Si la noticia es un video de YouTube, puedes usar https://img.youtube.com/vi/CÓDIGO/hqdefault.jpg'},
+      {k:'enlace', l:'Botón "Ver más" lleva a…', tipo:'enlace', ayuda:'Video de YouTube, publicación de Facebook, formulario… Déjalo vacío para no mostrar el botón.'},
+      {k:'stack', l:'Etiquetas (una por línea)', tipo:'lineas'} ]},
+  { id:'galeria', icono:'🖼️', nombre:'Galería de fotos', ayuda:'El carrusel que se mueve debajo de la portada.',
+    tipo:'lista', nuevo:{src:'', titulo:'Nueva foto', pie:''}, nombreItem:'titulo',
+    campos:[{k:'src', l:'Foto', tipo:'imagen', ayuda:'Proporción 4:3.'},{k:'titulo', l:'Título'},{k:'pie', l:'Pie de foto'}]},
+  { id:'imagenes', icono:'🏫', nombre:'Logo y fotos principales', tipo:'objeto',
+    ayuda:'El logo y las fotos grandes de la página.',
+    campos:[
+      {k:'logo', l:'Logo del colegio', tipo:'imagen', ayuda:'PNG con fondo transparente, cuadrado. Se mantiene en PNG.'},
+      {k:'portada', l:'Foto de portada', tipo:'imagen', ayuda:'Horizontal 1920×1080. Se ve al abrir la ventana de la portada.'},
+      {k:'portadaVideo', l:'Video de portada (opcional)', tipo:'video', ayuda:'MP4 corto, sin audio, menos de 8 MB. Si lo subes, se reproduce en lugar de la foto.'},
+      {k:'instalaciones', l:'Foto de instalaciones', tipo:'imagen', ayuda:'Horizontal, muy ancha.'},
+      {k:'mision', l:'Foto de Misión y visión', tipo:'imagen', ayuda:'Vertical.'} ]},
+  { id:'estadisticas', icono:'📊', nombre:'Cifras', ayuda:'Los números grandes que cuentan al aparecer.',
+    tipo:'lista', nuevo:{n:0, label:'Nueva cifra'}, nombreItem:'label',
+    campos:[{k:'n', l:'Número', tipo:'numero'},{k:'label', l:'Descripción'}]},
+  { t:'Colegio' },
+  { id:'filosofia', icono:'🎯', nombre:'Misión y visión', tipo:'objeto',
+    campos:[
+      {k:'mision', l:'Texto principal (misión)', tipo:'parrafo'},
+      {k:'puntos', l:'Recuadros', tipo:'lista', nuevo:{t:'Nuevo', d:''}, nombreItem:'t',
+        campos:[{k:'t', l:'Título'},{k:'d', l:'Texto', tipo:'parrafo'}]} ]},
+  { id:'servicios', icono:'🧩', nombre:'Servicios', ayuda:'Tarjetas que se abren con el detalle.',
+    tipo:'lista', nuevo:{tag:'Nuevo', titulo:'Nuevo servicio', texto:'', img:'', detalle:{intro:'', items:[], entrega:'', enlace:'', enlaceTexto:''}}, nombreItem:'titulo',
+    campos:[
+      {k:'tag', l:'Etiqueta pequeña'},{k:'titulo', l:'Título'},{k:'texto', l:'Texto corto', tipo:'parrafo'},
+      {k:'img', l:'Foto de fondo', tipo:'imagen'},
+      {k:'detalle', l:'Detalle (al abrir la tarjeta)', tipo:'grupo', campos:[
+        {k:'intro', l:'Introducción', tipo:'parrafo'},
+        {k:'items', l:'Puntos (uno por línea)', tipo:'lineas'},
+        {k:'entrega', l:'Nota final', tipo:'parrafo'},
+        {k:'enlace', l:'Botón lleva a…', tipo:'enlace', ayuda:TOKENS},
+        {k:'enlaceTexto', l:'Texto del botón'} ]} ]},
+  { id:'cursos', icono:'🎓', nombre:'Cursos', tipo:'lista', nuevo:{num:'', titulo:'Nuevo curso', texto:'', items:[]}, nombreItem:'titulo',
+    campos:[{k:'num', l:'Nivel (ej. BACHILLERATO)'},{k:'titulo', l:'Curso'},{k:'texto', l:'Descripción', tipo:'parrafo'},{k:'items', l:'Materias (una por línea)', tipo:'lineas'}]},
+  { id:'plataformas', icono:'💻', nombre:'Plataformas en línea', tipo:'lista', nuevo:{num:'PLATAFORMA', titulo:'Nueva', texto:'', items:[], enlace:'', enlaceTexto:''}, nombreItem:'titulo',
+    campos:[{k:'num', l:'Etiqueta'},{k:'titulo', l:'Título', ayuda:'Puedes partirlo en dos líneas con Enter.', tipo:'parrafo'},{k:'texto', l:'Texto', tipo:'parrafo'},
+      {k:'items', l:'Etiquetas (una por línea)', tipo:'lineas'},{k:'enlace', l:'Botón lleva a…', tipo:'enlace', ayuda:TOKENS},{k:'enlaceTexto', l:'Texto del botón'}]},
+  { id:'steam', icono:'🔬', nombre:'Metodología STEAM', tipo:'lista', nuevo:{n:'', t:'', d:''}, nombreItem:'t',
+    campos:[{k:'n', l:'Letra'},{k:'t', l:'Nombre'},{k:'d', l:'Descripción', tipo:'parrafo'}]},
+  { id:'reconocimientos', icono:'🏅', nombre:'Reconocimientos', tipo:'lista', nuevo:{yr:'', ev:'', pl:''}, nombreItem:'ev',
+    campos:[{k:'yr', l:'Año'},{k:'ev', l:'Reconocimiento'},{k:'pl', l:'Lugar / detalle'}]},
+  { id:'admisiones', icono:'📝', nombre:'Pasos de admisión', tipo:'lista', nuevo:{t:'', d:'', enlace:''}, nombreItem:'t',
+    campos:[{k:'t', l:'Paso'},{k:'d', l:'Descripción', tipo:'parrafo'},{k:'enlace', l:'Lleva a…', tipo:'enlace', ayuda:TOKENS}]},
+  { id:'faq', icono:'❓', nombre:'Preguntas frecuentes', tipo:'lista', nuevo:{q:'', a:''}, nombreItem:'q',
+    campos:[{k:'q', l:'Pregunta'},{k:'a', l:'Respuesta', tipo:'parrafo'}]},
+  { t:'Datos y enlaces' },
+  { id:'contacto', icono:'📞', nombre:'Contacto', tipo:'objeto', campos:[
+      {k:'telefono', l:'Teléfono (como se muestra)'},
+      {k:'tel', l:'Enlace para llamar', ayuda:'Formato: tel:+593998669407'},
+      {k:'whatsapp', l:'Enlace de WhatsApp', ayuda:'Formato: https://wa.me/593998669407 (sin el 0 inicial ni espacios)'},
+      {k:'correo', l:'Correo'},
+      {k:'direccion', l:'Dirección'},
+      {k:'mapa', l:'Mapa (enlace para insertar)', ayuda:'En Google Maps: Compartir → Insertar un mapa → copia solo lo que está dentro de src="…".'} ]},
+  { id:'enlaces', icono:'🔗', nombre:'Enlaces y botones', tipo:'objeto',
+    ayuda:'Direcciones de los botones. Si cambias una aquí, se actualizan todos los botones que usan su atajo.',
+    campos:[
+      {k:'sistema', l:'Sistema Académico (login)', tipo:'enlace', ayuda:'Atajo: {sistema}. Ej.: https://tu-sistema.vercel.app/login.html'},
+      {k:'aulaVirtual', l:'Aula Virtual', tipo:'enlace', ayuda:'Atajo: {aulaVirtual}'},
+      {k:'inscripciones', l:'Formulario de inscripciones', tipo:'enlace', ayuda:'Atajo: {inscripciones}'},
+      {k:'matriculas', l:'Formulario de matrículas', tipo:'enlace', ayuda:'Atajo: {matriculas}'},
+      {k:'asesor', l:'Formulario "hablar con un asesor"', tipo:'enlace', ayuda:'Atajo: {asesor}'},
+      {k:'malla', l:'Malla curricular (PDF)', tipo:'archivo', ayuda:'Atajo: {malla}. Puedes subir el PDF aquí.'},
+      {k:'hojaMatricula', l:'Hoja de matrícula (PDF)', tipo:'archivo', ayuda:'Atajo: {hojaMatricula}'},
+      {k:'facebook', l:'Facebook', tipo:'enlace'},
+      {k:'instagram', l:'Instagram', tipo:'enlace'},
+      {k:'web', l:'Dirección de la página web del colegio', tipo:'enlace', ayuda:'Solo para el botón "Ver la web" de este panel.'} ]},
+  { id:'cinta', icono:'➰', nombre:'Cinta de palabras', tipo:'lineas', ayuda:'Las frases que pasan en la cinta grande bajo la portada. Una por línea.'},
+  { id:'etiquetas', icono:'🏷️', nombre:'Etiquetas de portada', tipo:'lineas', ayuda:'Las palabras pequeñas al pie de la portada. Una por línea.'}
+];
+
+let datos = {};        // contenido guardado en la base, por sección
+let edit = null;       // copia en edición de la sección actual
+let actual = null;     // id de la sección abierta
+let sucio = false;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const copia = (o) => JSON.parse(JSON.stringify(o === undefined ? null : o));
+
+/* ---------- Acceso: solo administradores ---------- */
+(async function(){
+  const s = await sb.auth.getSession();
+  if(!s.data.session){ location.href = 'login.html'; return; }
+  const rr = await sb.from('user_roles').select('rol').eq('user_id', s.data.session.user.id);
+  if(!rr.data || !rr.data.some(x => x.rol === 'admin')){ location.href = 'login.html'; return; }
+  await cargar();
+})();
+
+async function cargar(){
+  const r = await sb.from('web_contenido').select('seccion,datos,actualizado');
+  if(r.error){
+    $('main').innerHTML = '<div class="aviso aviso-err"><b>No se pudo leer el contenido de la web.</b><br>'
+      + 'Si es la primera vez, ejecuta el archivo <b>supabase/03_pagina_web.sql</b> en el SQL Editor de Supabase.<br><small>'
+      + esc(r.error.message) + '</small></div>';
+    return;
+  }
+  datos = {};
+  (r.data || []).forEach(f => { datos[f.seccion] = f; });
+  if(datos.enlaces && datos.enlaces.datos && datos.enlaces.datos.web){
+    $('ver-web').href = datos.enlaces.datos.web; $('ver-web').style.display = '';
+  }
+  pintarMenu();
+  abrir(actual || 'textos');
+}
+
+function pintarMenu(){
+  $('menu').innerHTML = SECCIONES.map(s => s.t
+    ? '<div class="tit">' + esc(s.t) + '</div>'
+    : '<button data-id="' + s.id + '" onclick="abrir(\'' + s.id + '\')">' + s.icono + ' ' + esc(s.nombre) + '</button>'
+  ).join('');
+}
+
+function abrir(id){
+  if(sucio && id !== actual && !confirmarSalida()) return;
+  actual = id; sucio = false;
+  const def = SECCIONES.find(s => s.id === id);
+  const fila = datos[id];
+  const vacio = def.tipo === 'lista' || def.tipo === 'lineas' ? [] : {};
+  edit = copia(fila ? fila.datos : vacio);
+  document.querySelectorAll('nav.menu button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  $('menu').classList.remove('open');
+  let h = '<div class="cab"><div><h2>' + def.icono + ' ' + esc(def.nombre) + '</h2>'
+    + (def.ayuda ? '<p>' + esc(def.ayuda) + '</p>' : '')
+    + (fila && fila.actualizado ? '<p>Última modificación: ' + new Date(fila.actualizado).toLocaleString('es-EC') + '</p>' : '')
+    + '</div></div>';
+  if(!fila) h += '<div class="aviso aviso-warn">Esta sección todavía no tiene contenido guardado: la web muestra los textos por defecto. Lo que guardes aquí los reemplaza.</div>';
+  h += '<div id="form"></div>';
+  $('main').innerHTML = h;
+  pintarForm();
+  $('barra').style.display = 'flex';
+  estado('');
+  window.scrollTo(0, 0);
+}
+
+function confirmarSalida(){ return window.confirm('Tienes cambios sin guardar en esta sección. ¿Salir sin guardar?'); }
+window.addEventListener('beforeunload', e => { if(sucio){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- Formulario genérico ---------- */
+function pintarForm(){
+  const def = SECCIONES.find(s => s.id === actual);
+  const f = $('form');
+  f.innerHTML = '';
+  if(def.tipo === 'grupos'){
+    def.grupos.forEach(g => {
+      if(!edit[g.k] || typeof edit[g.k] !== 'object') edit[g.k] = {};
+      const c = el('div', 'card'); c.appendChild(el('h3', '', g.t));
+      g.campos.forEach(cp => c.appendChild(campo(cp, edit[g.k], cp.k)));
+      f.appendChild(c);
+    });
+  } else if(def.tipo === 'objeto'){
+    const c = el('div', 'card');
+    def.campos.forEach(cp => c.appendChild(campo(cp, edit, cp.k)));
+    f.appendChild(c);
+  } else if(def.tipo === 'lista'){
+    f.appendChild(lista(def, edit));
+  } else if(def.tipo === 'lineas'){
+    const c = el('div', 'card');
+    const holder = { v: edit };
+    c.appendChild(campo({ l:'Una por línea', tipo:'lineas' }, holder, 'v', v => { edit = v; }));
+    f.appendChild(c);
+  }
+}
+
+function el(tag, cls, txt){ const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+function cambio(){ sucio = true; estado('Cambios sin guardar', 'pend'); }
+
+function lista(def, arr){
+  const box = el('div');
+  const pintar = () => {
+    box.innerHTML = '';
+    arr.forEach((it, i) => {
+      const c = el('div', 'item');
+      const head = el('div', 'item-head');
+      head.appendChild(el('b', '', (i + 1) + '. ' + String((it && it[def.nombreItem]) || '').replace(/\n/g, ' ').slice(0, 60)));
+      const bt = (txt, fn, t) => { const b = el('button', 'btn btn-ghost btn-sm', txt); b.type = 'button'; b.title = t; b.onclick = fn; head.appendChild(b); };
+      bt('↑', () => { if(i > 0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; cambio(); pintar(); } }, 'Subir');
+      bt('↓', () => { if(i < arr.length - 1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; cambio(); pintar(); } }, 'Bajar');
+      bt('🗑️', () => { if(window.confirm('¿Quitar este elemento?')){ arr.splice(i, 1); cambio(); pintar(); } }, 'Quitar');
+      c.appendChild(head);
+      def.campos.forEach(cp => c.appendChild(campo(cp, it, cp.k)));
+      box.appendChild(c);
+    });
+    const add = el('button', 'btn btn-gold', '＋ Agregar');
+    add.type = 'button';
+    add.onclick = () => { arr.push(copia(def.nuevo || {})); cambio(); pintar();
+      const items = box.querySelectorAll('.item'); if(items.length) items[items.length - 1].scrollIntoView({behavior:'smooth', block:'center'}); };
+    box.appendChild(add);
+  };
+  pintar();
+  return box;
+}
+
+function campo(cp, obj, k, alCambiar){
+  const tipo = cp.tipo || 'texto';
+  const w = el('div', 'campo');
+
+  if(tipo === 'lista'){
+    if(!Array.isArray(obj[k])) obj[k] = [];
+    w.appendChild(el('label', '', cp.l));
+    w.appendChild(lista(cp, obj[k]));
+    return w;
+  }
+  if(tipo === 'grupo'){
+    if(!obj[k] || typeof obj[k] !== 'object') obj[k] = {};
+    const c = el('div', 'card'); c.style.background = '#faf8f3'; c.appendChild(el('h3', '', cp.l));
+    cp.campos.forEach(x => c.appendChild(campo(x, obj[k], x.k)));
+    return c;
+  }
+
+  w.appendChild(el('label', '', cp.l));
+  const set = (v) => { obj[k] = v; if(alCambiar) alCambiar(v); cambio(); };
+
+  if(tipo === 'parrafo' || tipo === 'lineas'){
+    const t = el('textarea');
+    t.value = tipo === 'lineas' ? (Array.isArray(obj[k]) ? obj[k].join('\n') : '') : (obj[k] == null ? '' : obj[k]);
+    t.oninput = () => set(tipo === 'lineas' ? t.value.split('\n').map(x => x.trim()).filter(Boolean) : t.value);
+    w.appendChild(t);
+  } else if(tipo === 'imagen' || tipo === 'video' || tipo === 'archivo'){
+    const row = el('div', 'img-row');
+    const prev = el('div', 'prev');
+    const der = el('div', 'der');
+    const inp = el('input'); inp.type = 'text'; inp.placeholder = 'https://… (o sube un archivo)';
+    inp.value = obj[k] || '';
+    const verPrev = () => {
+      const v = inp.value.trim();
+      const base = datos.enlaces && datos.enlaces.datos && datos.enlaces.datos.web ? datos.enlaces.datos.web.replace(/\/+$/, '') : '';
+      if(tipo === 'imagen' && v.startsWith('/') && base) prev.innerHTML = '<img src="' + esc(base + v) + '" alt="" onerror="this.parentNode.textContent=\'' + esc(v.split('/').pop()) + '\'">';
+      else if(tipo === 'imagen' && /^https?:\/\//.test(v)) prev.innerHTML = '<img src="' + esc(v) + '" alt="" onerror="this.parentNode.textContent=\'No se pudo cargar\'">';
+      else if(v) prev.textContent = tipo === 'imagen' ? 'Foto del sitio web: ' + v.split('/').pop() : '✓ ' + v.split('/').pop();
+      else prev.textContent = 'Sin archivo';
+    };
+    inp.oninput = () => { set(inp.value.trim()); verPrev(); };
+    const acc = el('div', 'acc');
+    const file = el('input'); file.type = 'file'; file.style.display = 'none';
+    file.accept = tipo === 'imagen' ? 'image/*' : tipo === 'video' ? 'video/mp4' : 'application/pdf,image/*';
+    const up = el('button', 'btn btn-gold btn-sm', tipo === 'imagen' ? '📷 Subir foto' : '⬆️ Subir archivo'); up.type = 'button';
+    up.onclick = () => file.click();
+    file.onchange = async () => {
+      if(!file.files[0]) return;
+      up.disabled = true; up.textContent = 'Subiendo…';
+      try {
+        const url = await subir(file.files[0], tipo);
+        inp.value = url; set(url); verPrev();
+        estado('Archivo subido. Pulsa "Guardar cambios" para publicarlo.', 'pend');
+      } catch(e){ estado('No se pudo subir: ' + (e.message || e), 'err'); }
+      up.disabled = false; up.textContent = tipo === 'imagen' ? '📷 Subir foto' : '⬆️ Subir archivo'; file.value = '';
+    };
+    const quitar = el('button', 'btn btn-ghost btn-sm', 'Quitar'); quitar.type = 'button';
+    quitar.onclick = () => { inp.value = ''; set(''); verPrev(); };
+    acc.appendChild(up); acc.appendChild(quitar); acc.appendChild(file);
+    der.appendChild(inp); der.appendChild(acc);
+    if(tipo !== 'archivo') row.appendChild(prev);
+    row.appendChild(der);
+    w.appendChild(row);
+    verPrev();
+  } else {
+    const i = el('input');
+    i.type = tipo === 'numero' ? 'number' : 'text';
+    i.value = obj[k] == null ? '' : obj[k];
+    i.oninput = () => set(tipo === 'numero' ? (i.value === '' ? 0 : Number(i.value)) : i.value);
+    w.appendChild(i);
+  }
+  if(cp.ayuda) w.appendChild(el('small', '', cp.ayuda));
+  return w;
+}
+
+/* ---------- Subida de archivos a Storage (carpeta "web") ---------- */
+async function achicar(file){
+  // Reduce fotos grandes a 1920 px de ancho para que la web cargue rápido.
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(file); });
+  const max = 1920;
+  if(img.width <= max && file.size < 900000) return file;
+  const f = Math.min(1, max / img.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const png = file.type === 'image/png';
+  const blob = await new Promise(ok => c.toBlob(ok, png ? 'image/png' : 'image/jpeg', 0.82));
+  return blob ? new File([blob], file.name.replace(/\.\w+$/, png ? '.png' : '.jpg'), { type: blob.type }) : file;
+}
+
+async function subir(file, tipo){
+  if(tipo === 'imagen') file = await achicar(file);
+  if(file.size > 8 * 1024 * 1024) throw new Error('el archivo pesa más de 8 MB');
+  const limpio = file.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9.\-]+/g, '-');
+  const ruta = actual + '/' + Date.now() + '-' + limpio;
+  const r = await sb.storage.from('web').upload(ruta, file, { upsert: false, contentType: file.type, cacheControl: '31536000' });
+  if(r.error) throw r.error;
+  return sb.storage.from('web').getPublicUrl(ruta).data.publicUrl;
+}
+
+/* ---------- Guardar ---------- */
+async function guardar(){
+  const b = $('btn-guardar');
+  b.disabled = true; estado('Guardando…');
+  const r = await sb.from('web_contenido')
+    .upsert({ seccion: actual, datos: edit }, { onConflict: 'seccion' })
+    .select('seccion,datos,actualizado');
+  b.disabled = false;
+  if(r.error || !r.data || !r.data.length){
+    estado('No se guardó: ' + (r.error ? r.error.message : 'la base rechazó el cambio (¿tienes rol de administrador?)'), 'err');
+    return;
+  }
+  datos[actual] = r.data[0];
+  sucio = false;
+  estado('✓ Guardado. Ya se ve en la web (recarga la página del colegio).', 'ok');
+  if(actual === 'enlaces' && edit.web){ $('ver-web').href = edit.web; $('ver-web').style.display = ''; }
+}
+
+function deshacer(){
+  if(!sucio) return;
+  if(!window.confirm('¿Descartar los cambios que no guardaste?')) return;
+  sucio = false; abrir(actual);
+}
+
+function estado(t, cls){ const e = $('estado'); e.textContent = t; e.className = 'estado' + (cls ? ' ' + cls : ''); }
+</script>
+</body>
+</html>

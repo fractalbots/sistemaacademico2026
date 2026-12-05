@@ -5,645 +5,147 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Charles Babbage — Acceso</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="comun.js"></script>
 <style>
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+/* Login — Sistema Académico Charles Babbage (rediseño diciembre 2026)
+   Izquierda: el colegio en granate, con la fila de perforaciones de las
+   tarjetas de Babbage. Derecha: el formulario, claro y sin adornos. */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --granate:#64101f;--granate-2:#8f1a2e;--granate-3:#a3192f;
+  --laton:#c49a3a;--laton-claro:#ecd49c;--laton-tx:#7d5a12;
+  --tinta:#1f1a1d;--tiza:#eceeec;--hoja:#fff;--linea:#d5d9d6;--gris:#5b6160;
+  --f-display:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif;
+  --f-text:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  /* nombres antiguos por si algún script los usa */
+  --red:var(--granate-2);--red2:var(--granate-3);--gold:var(--laton-tx);--gold2:var(--laton);--gold3:var(--laton-claro);
+}
+html,body{height:100%;overflow:hidden;background:var(--tiza);color:var(--tinta);font-family:var(--f-text);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--granate-2);outline-offset:2px}
+.left :focus-visible{outline-color:var(--laton)}
+#bg-canvas,.scan-effect,.divider,.motto-line,.news-label .dot,.scroll-hint,.input-border{display:none!important}
 
-  :root {
-    --black:   #080808;
-    --black2:  #111111;
-    --black3:  #1a1a1a;
-    --red:     #9b1626;
-    --red2:    #c41e36;
-    --red3:    #e8223d;
-    --gold:    #b8922a;
-    --gold2:   #d4a942;
-    --gold3:   #f0c96a;
-    --gold4:   #fde68a;
-    --cream:   #fef9ef;
-    --white:   #ffffff;
-  }
+.shell{display:flex;height:100vh;width:100vw}
 
-  html, body {
-    height: 100%;
-    background: var(--black);
-    overflow: hidden;
-    font-family: 'Rajdhani', sans-serif;
-  }
+/* ── Columna del colegio ── */
+.left{
+  flex:1.2;position:relative;display:flex;flex-direction:column;justify-content:space-between;
+  padding:44px 56px 36px 72px;color:#fff;overflow:hidden;
+  background-color:var(--granate);
+  background-image:radial-gradient(circle at 18px 12px,rgba(0,0,0,.28) 3.4px,transparent 4px);
+  background-size:36px 24px;background-repeat:repeat-y;
+}
+.left>div:first-child{display:flex;flex-direction:column;min-height:0;flex:1}
 
-  /* ── CANVAS BACKGROUND ─────────────────────────────── */
-  #bg-canvas {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-  }
+.school-header{display:flex;flex-direction:column;align-items:flex-start;gap:28px}
+.shield-wrap{width:54px;height:62px;flex-shrink:0}
+.shield-wrap svg,.shield-wrap img{width:100%;height:100%;object-fit:contain}
+.school-title{display:flex;flex-direction:column;gap:10px}
+.school-title span{font-size:.95rem;font-weight:500;color:rgba(255,255,255,.72)}
+.school-title h1{
+  font-family:var(--f-display);font-stretch:75%;font-weight:800;
+  font-size:clamp(3.6rem,7.4vw,7rem);line-height:.86;letter-spacing:-.035em;
+  max-width:7.2ch;color:#fff;
+}
+.motto{margin:18px 0 0}
+.motto-text{font-style:italic;font-size:1.05rem;color:var(--laton-claro)}
 
-  /* ── LAYOUT ────────────────────────────────────────── */
-  .shell {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    height: 100vh;
-    width: 100vw;
-  }
+.news-section{margin-top:40px;display:flex;flex-direction:column;min-height:0;flex:1;max-width:640px}
+.news-label{margin-bottom:6px}
+.news-label span{font-family:var(--f-display);font-stretch:88%;font-weight:700;font-size:1.15rem;color:#fff}
+.news-scroll-wrap{position:relative;min-height:0;flex:1;display:flex}
+.news-cards{overflow-y:auto;max-height:100%;padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.news-cards::-webkit-scrollbar{width:4px}
+.news-cards::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:4px}
+.news-card{padding:14px 0 15px;border-top:1px solid rgba(255,255,255,.16)}
+.news-card:first-child{border-top:0}
+.news-badge{display:flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--laton-claro);margin-bottom:4px}
+.news-badge .icon{font-size:.85rem}
+.news-badge span[style]{color:rgba(255,255,255,.62)!important;font-size:.78rem!important;font-weight:500;font-variant-numeric:tabular-nums}
+.news-card h3{font-size:1.02rem;font-weight:600;line-height:1.3;color:#fff;margin-bottom:3px}
+.news-card p{font-size:.88rem;line-height:1.5;color:rgba(255,255,255,.76);max-width:62ch}
 
-  /* ── LEFT PANEL ─────────────────────────────────────── */
-  .left {
-    flex: 1.15;
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 48px 52px 40px;
-    background: linear-gradient(145deg, rgba(9,9,9,0.97) 0%, rgba(80,8,18,0.92) 55%, rgba(9,9,9,0.97) 100%);
-    border-right: 1px solid rgba(212,169,66,0.18);
-  }
+.left-footer{display:flex;align-items:flex-end;gap:36px;padding-top:22px;border-top:1px solid rgba(255,255,255,.16);margin-top:20px;flex-wrap:wrap}
+.left-footer .info-item{display:flex;flex-direction:column;gap:2px}
+.left-footer .info-item span:first-child{font-size:.76rem;color:rgba(255,255,255,.6)}
+.left-footer .info-item span:last-child{font-size:.9rem;color:#fff;font-variant-numeric:tabular-nums}
+.left-footer .steam-badges{display:flex;gap:6px;margin-left:auto}
+.steam-badge{font-size:.76rem;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid rgba(236,212,156,.45);color:var(--laton-claro)}
 
-  /* left diagonal overlay */
-  .left::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(135deg, transparent 40%, rgba(155,22,38,0.12) 100%),
-      repeating-linear-gradient(
-        -55deg,
-        transparent,
-        transparent 40px,
-        rgba(212,169,66,0.025) 40px,
-        rgba(212,169,66,0.025) 41px
-      );
-    pointer-events: none;
-  }
+/* ── Columna del formulario ── */
+.right{flex:1;min-width:420px;display:flex;align-items:center;justify-content:center;padding:40px 48px;background:var(--tiza);overflow-y:auto}
+.login-box{width:100%;max-width:380px}
+.login-shield{width:44px;height:52px;margin-bottom:22px}
+.login-shield svg,.login-shield img{width:100%;height:100%;object-fit:contain}
+.login-title{margin-bottom:22px}
+.login-title h2{font-family:var(--f-display);font-stretch:82%;font-weight:700;font-size:2.1rem;line-height:1;letter-spacing:-.025em;color:var(--tinta)}
+.login-title p{font-size:.92rem;color:var(--gris);margin-top:6px}
 
-  /* ── SCHOOL HEADER ─── */
-  .school-header {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    animation: fadeSlideDown 1s ease both;
-  }
+.role-selector{display:flex;gap:2px;padding:3px;background:#dfe2e0;border-radius:8px;margin-bottom:14px}
+.role-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;border-radius:6px;background:transparent;font-family:var(--f-text);font-size:.88rem;font-weight:500;color:var(--gris);cursor:pointer;transition:background .15s,color .15s}
+.role-btn .r-icon{font-size:.9rem;filter:grayscale(1);opacity:.6}
+.role-btn:hover{color:var(--tinta)}
+.role-btn.active{background:var(--hoja);color:var(--tinta);font-weight:600;box-shadow:0 1px 2px rgba(31,26,29,.14)}
+.role-btn.active .r-icon{filter:none;opacity:1}
 
-  .shield-wrap {
-    width: 68px;
-    height: 68px;
-    position: relative;
-    flex-shrink: 0;
-    animation: float3d 5s ease-in-out infinite;
-    transform-style: preserve-3d;
-    perspective: 600px;
-    filter: drop-shadow(0 0 18px rgba(212,169,66,0.5));
-  }
+.user-hint{font-size:.84rem;line-height:1.45;color:var(--gris);padding:2px 0 2px 12px;border-left:3px solid var(--laton);margin-bottom:20px}
+.user-hint span{color:var(--tinta);font-weight:600}
 
-  .shield-wrap img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:.84rem;font-weight:600;color:var(--tinta);margin-bottom:6px}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-icon{position:absolute;left:13px;font-size:.9rem;filter:grayscale(1);opacity:.55;pointer-events:none}
+.form-input{width:100%;height:46px;padding:0 44px 0 40px;border:1px solid var(--linea);border-radius:6px;background:var(--hoja);font-family:var(--f-text);font-size:.98rem;color:var(--tinta);outline:none;transition:border-color .15s,box-shadow .15s}
+.form-input::placeholder{color:#8a908e}
+.form-input:focus{border-color:var(--granate-2);box-shadow:0 0 0 3px rgba(143,26,46,.14)}
+.input-wrap:focus-within .input-icon{opacity:.9}
+.toggle-pass{position:absolute;right:6px;width:34px;height:34px;border:0;border-radius:5px;background:transparent;cursor:pointer;font-size:.9rem;filter:grayscale(1);opacity:.6}
+.toggle-pass:hover{opacity:1;background:#f1f2f1}
 
-  .school-title { display: flex; flex-direction: column; }
-  .school-title span {
-    font-family: 'Cinzel', serif;
-    font-size: 0.62rem;
-    letter-spacing: 0.28em;
-    color: var(--gold2);
-    text-transform: uppercase;
-    opacity: 0.78;
-  }
-  .school-title h1 {
-    font-family: 'Cinzel', serif;
-    font-size: 1.55rem;
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--cream);
-    background: linear-gradient(90deg, var(--cream) 30%, var(--gold3));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
+.btn-login{width:100%;height:48px;margin-top:6px;border:0;border-radius:6px;background:var(--granate-2);color:#fff;font-family:var(--f-text);font-size:1rem;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-login:hover{background:var(--granate)}
+.btn-login:disabled{opacity:.65;cursor:progress}
 
-  /* ── MOTTO ─── */
-  .motto {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 8px;
-    animation: fadeSlideDown 1s 0.15s ease both;
-  }
-  .motto-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold) 70%, transparent); }
-  .motto-text {
-    font-family: 'Crimson Pro', serif;
-    font-style: italic;
-    font-size: 0.82rem;
-    color: var(--gold2);
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-  }
+#login-error{background:#f8e5e8!important;border:1px solid #eec5cc!important;color:#7d1323!important;border-radius:6px!important}
 
-  /* ── NEWS AREA ─── */
-  .news-section {
-    flex: 1;
-    margin-top: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    overflow: hidden;
-  }
+.gold-line{height:1px;background:var(--linea);margin:26px 0 16px}
+.login-footer{font-size:.86rem;line-height:1.4}
+.login-footer br+br{display:none}
+.login-footer a{color:var(--granate-2);text-decoration:none;font-weight:500}
+.login-footer a:hover{text-decoration:underline}
+.login-footer a+br+br+a,.login-footer a:last-child{display:inline-block;margin-top:8px;color:var(--gris);font-weight:400}
 
-  .news-label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
-    animation: fadeSlideDown 1s 0.3s ease both;
-  }
-  .news-label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red3); box-shadow: 0 0 10px var(--red3); animation: blink 2s infinite; }
-  .news-label span { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.22em; color: var(--gold2); text-transform: uppercase; }
-
-  .news-scroll-wrap {
-    position: relative;
-    flex: 1;
-    overflow: hidden;
-  }
-
-  /* fade-out at bottom to hint there's more */
-  .news-scroll-wrap::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    height: 60px;
-    background: linear-gradient(to bottom, transparent, rgba(10,3,5,0.92));
-    pointer-events: none;
-    z-index: 2;
-  }
-
-  .news-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    overflow-y: scroll;
-    height: 100%;
-    padding-right: 10px;
-    padding-bottom: 40px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(212,169,66,0.35) rgba(255,255,255,0.04);
-  }
-  .news-cards::-webkit-scrollbar { width: 4px; }
-  .news-cards::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 4px; }
-  .news-cards::-webkit-scrollbar-thumb { background: rgba(212,169,66,0.35); border-radius: 4px; }
-  .news-cards::-webkit-scrollbar-thumb:hover { background: rgba(212,169,66,0.6); }
-
-  /* scroll hint arrow */
-  .scroll-hint {
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    pointer-events: none;
-    animation: bounceDown 1.5s ease-in-out infinite;
-  }
-  .scroll-hint span { font-size: 0.58rem; color: var(--gold2); letter-spacing: 0.1em; opacity: 0.6; text-transform: uppercase; }
-  .scroll-hint svg { opacity: 0.5; }
-
-  @keyframes bounceDown {
-    0%, 100% { transform: translateX(-50%) translateY(0); }
-    50%       { transform: translateX(-50%) translateY(4px); }
-  }
-
-  .news-card {
-    position: relative;
-    background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
-    border: 1px solid rgba(212,169,66,0.12);
-    border-left: 3px solid var(--gold);
-    border-radius: 2px 8px 8px 2px;
-    padding: 16px 18px;
-    cursor: default;
-    transition: all 0.35s ease;
-    animation: fadeSlideLeft 0.7s ease both;
-    overflow: hidden;
-  }
-  .news-card:nth-child(1) { animation-delay: 0.4s; }
-  .news-card:nth-child(2) { animation-delay: 0.55s; border-left-color: var(--red2); }
-  .news-card:nth-child(3) { animation-delay: 0.7s; }
-  .news-card:nth-child(4) { animation-delay: 0.85s; border-left-color: var(--red2); }
-
-  .news-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(212,169,66,0.07) 0%, transparent 60%);
-    opacity: 0;
-    transition: opacity 0.35s ease;
-  }
-  .news-card:hover { border-color: rgba(212,169,66,0.35); transform: translateX(4px); }
-  .news-card:hover::before { opacity: 1; }
-
-  .news-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--gold3);
-    margin-bottom: 6px;
-    opacity: 0.75;
-  }
-  .news-badge .icon { font-size: 0.75rem; }
-  .news-date { color: rgba(255,255,255,0.28); margin-left: auto; font-size: 0.6rem; }
-
-  .news-card h3 {
-    font-family: 'Crimson Pro', serif;
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: var(--cream);
-    margin-bottom: 5px;
-    line-height: 1.3;
-  }
-  .news-card p {
-    font-size: 0.8rem;
-    color: rgba(255,255,255,0.45);
-    line-height: 1.5;
-    font-family: 'Crimson Pro', serif;
-  }
-
-  /* ── FOOTER LEFT ─── */
-  .left-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid rgba(212,169,66,0.1);
-    animation: fadeSlideUp 1s 1s ease both;
-  }
-  .left-footer .info-item { display: flex; flex-direction: column; }
-  .left-footer .info-item span:first-child { font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold2); opacity: 0.6; }
-  .left-footer .info-item span:last-child { font-size: 0.78rem; color: rgba(255,255,255,0.55); margin-top: 2px; }
-  .left-footer .steam-badges { display: flex; gap: 6px; }
-  .steam-badge {
-    padding: 3px 8px;
-    border: 1px solid rgba(212,169,66,0.2);
-    border-radius: 3px;
-    font-size: 0.58rem;
-    letter-spacing: 0.12em;
-    color: var(--gold3);
-    text-transform: uppercase;
-    opacity: 0.65;
-  }
-
-  /* ── DIVIDER ────────────────────────────────────────── */
-  .divider {
-    width: 1px;
-    background: linear-gradient(180deg, transparent 5%, rgba(212,169,66,0.25) 30%, rgba(212,169,66,0.25) 70%, transparent 95%);
-    flex-shrink: 0;
-    position: relative;
-  }
-  .divider::before, .divider::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--gold2);
-    box-shadow: 0 0 12px var(--gold2);
-  }
-  .divider::before { top: 30%; }
-  .divider::after  { bottom: 30%; }
-
-  /* ── RIGHT PANEL ─────────────────────────────────────── */
-  .right {
-    width: 420px;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 40px 48px;
-    background: linear-gradient(160deg, rgba(12,12,12,0.98) 0%, rgba(20,6,8,0.98) 100%);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .right::before {
-    content: '';
-    position: absolute;
-    width: 400px; height: 400px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(155,22,38,0.12) 0%, transparent 70%);
-    top: -100px; right: -100px;
-    pointer-events: none;
-  }
-  .right::after {
-    content: '';
-    position: absolute;
-    width: 300px; height: 300px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(180,130,30,0.08) 0%, transparent 70%);
-    bottom: -80px; left: -80px;
-    pointer-events: none;
-  }
-
-  .login-box {
-    width: 100%;
-    position: relative;
-    z-index: 1;
-    animation: fadeSlideUp 1s 0.2s ease both;
-  }
-
-  /* ── SHIELD ICON ─── */
-  .login-shield {
-    width: 72px;
-    height: 72px;
-    margin: 0 auto 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    animation: float3d 4s ease-in-out infinite;
-    filter: drop-shadow(0 4px 20px rgba(212,169,66,0.4));
-  }
-  .login-shield img {
-    width: 100%;
-    object-fit: contain;
-  }
-
-  .login-title {
-    text-align: center;
-    margin-bottom: 28px;
-  }
-  .login-title h2 {
-    font-family: 'Cinzel', serif;
-    font-size: 1.4rem;
-    font-weight: 600;
-    background: linear-gradient(135deg, var(--gold2), var(--gold4), var(--gold2));
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: shimmer 3s linear infinite;
-  }
-  .login-title p {
-    font-family: 'Crimson Pro', serif;
-    font-style: italic;
-    font-size: 0.82rem;
-    color: rgba(255,255,255,0.32);
-    margin-top: 4px;
-    letter-spacing: 0.04em;
-  }
-
-  /* ── ROLE SELECTOR ─── */
-  .role-selector {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 28px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(212,169,66,0.1);
-    border-radius: 8px;
-    padding: 4px;
-  }
-  .role-btn {
-    flex: 1;
-    padding: 8px 4px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: rgba(255,255,255,0.35);
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-  }
-  .role-btn .r-icon { font-size: 1rem; }
-  .role-btn:hover { color: rgba(255,255,255,0.65); }
-  .role-btn.active {
-    background: linear-gradient(135deg, rgba(155,22,38,0.6), rgba(100,14,24,0.8));
-    color: var(--gold3);
-    box-shadow: 0 2px 14px rgba(155,22,38,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
-  }
-
-  /* ── FORM ─── */
-  .form-group {
-    margin-bottom: 18px;
-    position: relative;
-  }
-  .form-label {
-    display: block;
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--gold2);
-    margin-bottom: 8px;
-    opacity: 0.75;
-  }
-  .input-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-  .input-icon {
-    position: absolute;
-    left: 14px;
-    font-size: 0.9rem;
-    color: rgba(212,169,66,0.4);
-    pointer-events: none;
-    transition: color 0.3s;
-  }
-  .form-input {
-    width: 100%;
-    padding: 13px 16px 13px 40px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(212,169,66,0.15);
-    border-radius: 8px;
-    color: var(--cream);
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 400;
-    letter-spacing: 0.03em;
-    outline: none;
-    transition: all 0.3s ease;
-  }
-  .form-input::placeholder { color: rgba(255,255,255,0.2); }
-  .form-input:focus {
-    border-color: rgba(212,169,66,0.45);
-    background: rgba(255,255,255,0.06);
-    box-shadow: 0 0 0 3px rgba(212,169,66,0.08), 0 0 20px rgba(155,22,38,0.1);
-  }
-  .form-input:focus + .input-border { opacity: 1; }
-  .input-wrap:focus-within .input-icon { color: var(--gold2); }
-
-  .toggle-pass {
-    position: absolute;
-    right: 14px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: rgba(255,255,255,0.25);
-    font-size: 0.85rem;
-    transition: color 0.2s;
-    padding: 4px;
-  }
-  .toggle-pass:hover { color: var(--gold2); }
-
-  /* ── USER TYPE HINT ─── */
-  .user-hint {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.68rem;
-    color: rgba(255,255,255,0.28);
-    margin-bottom: 20px;
-    padding: 8px 12px;
-    background: rgba(212,169,66,0.05);
-    border-radius: 6px;
-    border: 1px solid rgba(212,169,66,0.08);
-  }
-  .user-hint span { color: var(--gold2); }
-
-  /* ── SUBMIT BUTTON ─── */
-  .btn-login {
-    width: 100%;
-    padding: 15px;
-    border: none;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #7d0f1e 0%, #9b1626 40%, #c41e36 100%);
-    color: var(--cream);
-    font-family: 'Cinzel', serif;
-    font-size: 0.88rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition: all 0.35s ease;
-    box-shadow: 0 4px 24px rgba(155,22,38,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
-    margin-bottom: 20px;
-  }
-  .btn-login::before {
-    content: '';
-    position: absolute;
-    top: 0; left: -100%;
-    width: 100%; height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
-    transition: left 0.5s ease;
-  }
-  .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(155,22,38,0.55), inset 0 1px 0 rgba(255,255,255,0.15); }
-  .btn-login:hover::before { left: 100%; }
-  .btn-login:active { transform: translateY(0); }
-
-  /* gold accent line below button */
-  .gold-line {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--gold), transparent);
-    margin-bottom: 18px;
-    opacity: 0.25;
-  }
-
-  /* ── BOTTOM LINKS ─── */
-  .login-footer {
-    text-align: center;
-  }
-  .login-footer a {
-    font-size: 0.72rem;
-    color: rgba(255,255,255,0.28);
-    text-decoration: none;
-    letter-spacing: 0.06em;
-    transition: color 0.2s;
-  }
-  .login-footer a:hover { color: var(--gold2); }
-
-  /* ── KEYFRAMES ──────────────────────────────────────── */
-  @keyframes fadeSlideDown {
-    from { opacity: 0; transform: translateY(-20px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes fadeSlideLeft {
-    from { opacity: 0; transform: translateX(-24px); }
-    to   { opacity: 1; transform: translateX(0); }
-  }
-  @keyframes fadeSlideUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes float3d {
-    0%, 100% { transform: translateY(0) rotateY(0deg); }
-    25%       { transform: translateY(-6px) rotateY(5deg); }
-    75%       { transform: translateY(3px) rotateY(-4deg); }
-  }
-  @keyframes shimmer {
-    0%   { background-position: 0% center; }
-    100% { background-position: 200% center; }
-  }
-  @keyframes blink {
-    0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--red3); }
-    50%       { opacity: 0.4; box-shadow: 0 0 4px var(--red3); }
-  }
-  @keyframes scanLine {
-    0%   { top: -100%; }
-    100% { top: 200%; }
-  }
-
-  /* ── SCAN LINE EFFECT ─── */
-  .scan-effect {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    border-radius: inherit;
-  }
-  .scan-effect::after {
-    content: '';
-    position: absolute;
-    left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(212,169,66,0.2), transparent);
-    animation: scanLine 4s linear infinite;
-  }
-
-  /* ── RESPONSIVE ─────────────────────────────────────── */
-  @media (max-width: 900px) {
-    .shell { flex-direction: column; overflow-y: auto; }
-    html, body { overflow: auto; }
-    .left {
-      padding: 32px 28px 28px;
-      border-right: none;
-      border-bottom: 1px solid rgba(212,169,66,0.18);
-      min-height: auto;
-    }
-    .news-cards { max-height: 260px; }
-    .divider { display: none; }
-    .right { width: 100%; padding: 40px 28px; }
-    .left-footer { flex-wrap: wrap; gap: 12px; }
-  }
-
-  @media (max-width: 480px) {
-    .left { padding: 24px 20px; }
-    .right { padding: 36px 20px; }
-    .school-title h1 { font-size: 1.2rem; }
-    .role-btn { font-size: 0.62rem; }
-  }
+/* ── Pantallas medianas y móviles ── */
+@media (max-width:1100px){
+  .left{padding:36px 36px 28px 60px}
+  .right{min-width:380px;padding:32px}
+}
+@media (max-width:900px){
+  html,body{overflow:auto}
+  .shell{flex-direction:column;height:auto;min-height:100vh}
+  .left{flex:none;padding:28px 22px 24px 52px;background-size:30px 22px;background-image:radial-gradient(circle at 15px 11px,rgba(0,0,0,.28) 3px,transparent 3.6px)}
+  .school-header{flex-direction:row;align-items:center;gap:16px}
+  .shield-wrap{width:42px;height:48px}
+  .school-title{gap:4px}
+  .school-title h1{font-size:2.6rem;max-width:none;line-height:.92}
+  .motto{margin-top:10px}
+  .news-section{margin-top:22px;flex:none}
+  .news-cards{max-height:230px}
+  .left-footer{gap:18px}
+  .left-footer .steam-badges{margin-left:0}
+  .right{min-width:0;padding:32px 22px 44px;order:-1}
+  .login-shield{width:36px;height:42px;margin-bottom:14px}
+}
+@media (max-width:480px){
+  .school-title h1{font-size:2.15rem}
+  .role-btn{font-size:.82rem;padding:9px 4px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+
 </head>
 <body>
 
@@ -708,70 +210,7 @@
 
         <div class="news-scroll-wrap">
           <div class="news-cards" id="news-cards">
-
-            <div class="news-card">
-              <div class="news-badge">
-                <span class="icon">📢</span>Comunicado
-                <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">Mar 2026</span>
-              </div>
-              <h3>Inicio del Año Lectivo 2025–2026</h3>
-              <p>Las actividades académicas se reanudan con toda la energía y el compromiso que caracteriza a nuestra institución.</p>
-            </div>
-
-            <div class="news-card">
-              <div class="news-badge">
-                <span class="icon">🏆</span>Logros
-                <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">Feb 2026</span>
-              </div>
-              <h3>Reconocimiento en Robótica STEAM</h3>
-              <p>Nuestros estudiantes obtuvieron el primer lugar en el concurso provincial de robótica e innovación tecnológica.</p>
-            </div>
-
-            <div class="news-card">
-              <div class="news-badge">
-                <span class="icon">📅</span>Evento
-                <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">Mar 2026</span>
-              </div>
-              <h3>Desfile Cívico — Día del Civismo</h3>
-              <p>Este viernes se realizará la formación y desfile cívico con la participación de todos los niveles.</p>
-            </div>
-
-            <div class="news-card">
-              <div class="news-badge">
-                <span class="icon">🎓</span>Académico
-                <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">Mar 2026</span>
-              </div>
-              <h3>Proceso de Matrículas Abierto</h3>
-              <p>Desde el 10 de marzo se encuentran habilitadas las inscripciones para el nuevo período académico.</p>
-            </div>
-
-            <div class="news-card">
-              <div class="news-badge">
-                <span class="icon">🤝</span>Convenio
-                <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">Feb 2026</span>
-              </div>
-              <h3>Nuevo Convenio con Club Naval de la Marina</h3>
-              <p>Se renueva el acuerdo de uso de instalaciones deportivas para reforzar la formación física de los estudiantes.</p>
-            </div>
-
-            <div class="news-card">
-              <div class="news-badge">
-                <span class="icon">🎨</span>Cultura
-                <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">Ene 2026</span>
-              </div>
-              <h3>Concurso Interno de Danza 2026</h3>
-              <p>Inscripciones abiertas para el concurso anual de danza. Participan todos los cursos del bachillerato.</p>
-            </div>
-
-            <div class="news-card">
-              <div class="news-badge">
-                <span class="icon">🎙️</span>Podcast
-                <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">Feb 2026</span>
-              </div>
-              <h3>Lanzamiento: NOTI CHARLES</h3>
-              <p>¡Llega nuestro primer podcast institucional! Noticias, entrevistas y más desde la comunidad Charles Babbage.</p>
-            </div>
-
+            <div class="news-card"><p>Cargando noticias…</p></div>
           </div>
 
           <!-- Scroll hint -->
@@ -837,8 +276,8 @@
 
       <!-- Title -->
       <div class="login-title">
-        <h2>Acceso al Sistema</h2>
-        <p>Sistema Académico Institucional</p>
+        <h2>Ingresa al sistema</h2>
+        <p>Calificaciones, asistencia y horarios del colegio</p>
       </div>
 
       <!-- Role Selector -->
@@ -883,10 +322,33 @@
         </button>
       </form>
 
+      <!-- CAMBIO DE CONTRASEÑA (obligatorio en el primer ingreso / recuperación) -->
+      <form id="form-clave" onsubmit="guardarNuevaClave(event)" style="display:none">
+        <div class="user-hint" style="display:flex;line-height:1.5" id="clave-hint">
+          🔐 Por tu seguridad crea una contraseña nueva. Ya no podrás entrar con tu cédula como contraseña.
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nueva contraseña</label>
+          <div class="input-wrap"><span class="input-icon">🔒</span>
+            <input class="form-input" type="password" id="clave1" placeholder="Mínimo 8 caracteres" autocomplete="new-password" required minlength="8"/></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Repite la contraseña</label>
+          <div class="input-wrap"><span class="input-icon">🔒</span>
+            <input class="form-input" type="password" id="clave2" placeholder="Repite la contraseña" autocomplete="new-password" required minlength="8"/></div>
+        </div>
+        <div class="form-group" id="grupo-correo">
+          <label class="form-label">Tu correo (opcional)</label>
+          <div class="input-wrap"><span class="input-icon">📧</span>
+            <input class="form-input" type="email" id="clave-correo" placeholder="tucorreo@gmail.com" autocomplete="email"/></div>
+        </div>
+        <button type="submit" class="btn-login" id="clave-btn">Guardar y entrar</button>
+      </form>
+
       <div class="gold-line"></div>
 
       <div class="login-footer">
-        <a href="#">¿Olvidaste tu contraseña?</a>
+        <a href="#" onclick="olvideClave();return false;">¿Olvidaste tu contraseña?</a>
         <br/><br/>
         <a href="https://colegiocharlesbabbage.com" target="_blank">🌐 colegiocharlesbabbage.com</a>
       </div>
@@ -919,71 +381,6 @@ function hideError() {
   if (el) el.style.display = 'none';
 }
 
-/* ─── CANVAS PARTICLE BACKGROUND ─── */
-(function(){
-  const canvas = document.getElementById('bg-canvas');
-  const ctx    = canvas.getContext('2d');
-  let W, H, particles;
-
-  const COLORS = ['rgba(180,130,30,', 'rgba(155,22,38,', 'rgba(212,169,66,'];
-
-  function resize() {
-    W = canvas.width  = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-  }
-
-  function mkParticle() {
-    const c = COLORS[Math.floor(Math.random() * COLORS.length)];
-    return {
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: Math.random() * 1.4 + 0.3,
-      vx: (Math.random() - 0.5) * 0.25,
-      vy: (Math.random() - 0.5) * 0.25,
-      a: Math.random() * 0.6 + 0.08,
-      color: c
-    };
-  }
-
-  function init() {
-    resize();
-    particles = Array.from({length: 120}, mkParticle);
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    for (let i = 0; i < particles.length; i++) {
-      for (let j = i + 1; j < particles.length; j++) {
-        const dx = particles[i].x - particles[j].x;
-        const dy = particles[i].y - particles[j].y;
-        const d  = Math.sqrt(dx*dx + dy*dy);
-        if (d < 110) {
-          ctx.beginPath();
-          ctx.strokeStyle = `rgba(180,130,30,${0.06 * (1 - d/110)})`;
-          ctx.lineWidth   = 0.5;
-          ctx.moveTo(particles[i].x, particles[i].y);
-          ctx.lineTo(particles[j].x, particles[j].y);
-          ctx.stroke();
-        }
-      }
-    }
-    particles.forEach(p => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.color + p.a + ')';
-      ctx.fill();
-      p.x += p.vx; p.y += p.vy;
-      if (p.x < 0 || p.x > W) p.vx *= -1;
-      if (p.y < 0 || p.y > H) p.vy *= -1;
-    });
-    requestAnimationFrame(draw);
-  }
-
-  window.addEventListener('resize', resize);
-  init();
-  draw();
-})();
-
 /* ─── SCROLL HINT ─── */
 (function(){
   const cards = document.getElementById('news-cards');
@@ -996,38 +393,63 @@ function hideError() {
   });
 })();
 
-/* ─── LOAD NOTICIAS FROM SUPABASE ─── */
+/* ─── LOAD NOTICIAS FROM SUPABASE ───
+   Antes: si la consulta fallaba o venía vacía se quedaban noticias fijas
+   escritas en el HTML, por eso los cambios del admin "no aparecían". */
+function fechaLocal(f){
+  // '2026-11-01' -> fecha local (evita que salga el mes anterior por zona horaria)
+  if(!f) return null;
+  var p = String(f).slice(0,10).split('-');
+  return new Date(+p[0], (+p[1]||1)-1, +p[2]||1);
+}
 async function loadNoticias() {
+  const container = document.getElementById('news-cards');
   try {
     const { data, error } = await sb
       .from('noticias')
-      .select('*')
+      .select('id,titulo,descripcion,categoria,icono,fecha')
       .eq('activa', true)
       .eq('visibilidad', 'publica')
       .order('fecha', { ascending: false })
+      .order('id', { ascending: false })
       .limit(10);
 
-    if (error || !data || data.length === 0) return; // keep static cards as fallback
-
-    const container = document.getElementById('news-cards');
-    container.innerHTML = '';
+    if (error) throw error;
+    if (!data || data.length === 0) {
+      container.innerHTML = '<div class="news-card"><p>No hay noticias publicadas por ahora.</p></div>';
+      return;
+    }
     const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-    data.forEach(n => {
-      const d = new Date(n.fecha);
-      const monthStr = months[d.getMonth()] + ' ' + d.getFullYear();
-      container.innerHTML += `
+    container.innerHTML = data.map(n => {
+      const d = fechaLocal(n.fecha);
+      const monthStr = d ? months[d.getMonth()] + ' ' + d.getFullYear() : '';
+      return `
         <div class="news-card">
           <div class="news-badge">
-            <span class="icon">${n.icono || '📢'}</span>${n.categoria}
+            <span class="icon">${CB.esc(n.icono || '📢')}</span>${CB.esc(n.categoria || '')}
             <span style="margin-left:auto;color:rgba(255,255,255,0.22);font-size:0.6rem;">${monthStr}</span>
           </div>
-          <h3>${n.titulo}</h3>
-          <p>${n.descripcion || ''}</p>
+          <h3>${CB.esc(n.titulo)}</h3>
+          <p>${CB.esc(n.descripcion || '')}</p>
         </div>`;
-    });
-  } catch(e) { /* keep static fallback */ }
+    }).join('');
+  } catch(e) {
+    console.error('Noticias:', e);
+    container.innerHTML = '<div class="news-card"><p>No se pudieron cargar las noticias.</p></div>';
+  }
 }
 loadNoticias();
+
+/* ─── SELLO DEL COLEGIO (si el admin lo subió) ─── */
+(async function(){
+  try {
+    const cfg = await CB.cargarConfig(sb);
+    if (!cfg.sello_url) return;
+    document.querySelectorAll('.shield-wrap, .login-shield').forEach(function(el){
+      el.innerHTML = '<img alt="Sello del colegio" src="' + CB.esc(cfg.sello_url) + '"/>';
+    });
+  } catch(e) {}
+})();
 
 let currentRole = 'estudiante';
 
@@ -1052,7 +474,7 @@ function setRole(role, btn) {
     label.textContent         = 'Correo Electrónico';
     usernameInput.placeholder = 'tu.correo@gmail.com';
     icon.textContent          = '📧';
-    hint.innerHTML            = '💡 Profesores: usa tu <span>correo personal registrado</span>';
+    hint.innerHTML            = '💡 Profesores: usa tu <span>correo registrado o tu cédula</span>';
     hint.style.display        = 'flex';
   } else {
     label.textContent         = 'Correo Electrónico';
@@ -1069,6 +491,75 @@ function togglePass() {
   if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
   else { inp.type = 'password'; btn.textContent = '👁️'; }
 }
+
+/* ─── CAMBIO DE CONTRASEÑA OBLIGATORIO / RECUPERACIÓN ─── */
+let destinoTrasClave = null, perfilClave = null, esEstudianteClave = false;
+function mostrarCambioClave(destino, perfil, esEstudiante, texto){
+  destinoTrasClave = destino; perfilClave = perfil || {}; esEstudianteClave = !!esEstudiante;
+  hideError();
+  document.querySelector('form[onsubmit="handleLogin(event)"]').style.display = 'none';
+  document.querySelector('.role-selector') && (document.querySelector('.role-selector').style.display = 'none');
+  const uh = document.getElementById('user-hint'); if (uh) uh.style.display = 'none';
+  document.getElementById('form-clave').style.display = 'block';
+  if (texto) document.getElementById('clave-hint').innerHTML = texto;
+  document.getElementById('clave-correo').value = (perfil && perfil.correo) || '';
+  document.querySelector('#grupo-correo .form-label').textContent =
+    esEstudiante ? 'Tu correo personal (opcional)' : 'Tu correo (para recuperar la contraseña)';
+  document.getElementById('clave1').focus();
+}
+async function guardarNuevaClave(e){
+  e.preventDefault(); hideError();
+  const c1 = document.getElementById('clave1').value, c2 = document.getElementById('clave2').value;
+  const correo = document.getElementById('clave-correo').value.trim();
+  if (c1.length < 8) return showError('La contraseña debe tener al menos 8 caracteres.');
+  if (c1 !== c2) return showError('Las contraseñas no coinciden.');
+  if (perfilClave && perfilClave.cedula && c1.includes(perfilClave.cedula)) return showError('La contraseña no puede contener tu cédula.');
+  if (/^\d+$/.test(c1)) return showError('Usa letras y números, no solo números.');
+  const btn = document.getElementById('clave-btn');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    const { error } = await sb.auth.updateUser({ password: c1 });
+    if (error) {
+      const m = /different|same/i.test(error.message) ? 'La nueva contraseña debe ser distinta de la anterior.' : error.message;
+      showError('No se pudo cambiar la contraseña: ' + m);
+      return;
+    }
+    await sb.rpc('cb_clave_cambiada');
+    if (correo && correo !== (perfilClave.correo || '')) {
+      const r = await sb.functions.invoke('mi-cuenta', { body: { email: correo } });
+      const err = r.error ? r.error.message : (r.data && r.data.error);
+      if (err) { showError('Tu contraseña se cambió, pero el correo no se guardó: ' + err + '. Puedes ponerlo luego en "Mi cuenta".'); await new Promise(res => setTimeout(res, 3500)); }
+    }
+    if (!destinoTrasClave) destinoTrasClave = await destinoPorRol();
+    window.location.href = destinoTrasClave || 'login.html';
+  } finally { btn.disabled = false; btn.textContent = 'Guardar y entrar'; }
+}
+async function destinoPorRol(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return null;
+  const { data: roles } = await sb.from('user_roles').select('rol').eq('user_id', session.user.id);
+  const r = (roles || []).map(x => x.rol);
+  return r.includes('admin') ? 'admin.html' : r.includes('docente') ? 'docente.html' : r.includes('estudiante') ? 'estudiante.html' : null;
+}
+async function olvideClave(){
+  hideError();
+  const u = document.getElementById('username').value.trim();
+  if (!u.includes('@')) {
+    showError('Escribe arriba el <b>correo</b> con el que ingresas y vuelve a pulsar “¿Olvidaste tu contraseña?”. ' +
+      'Si eres estudiante y entras con tu cédula, pide a secretaría que restablezca tu contraseña.');
+    return;
+  }
+  const { error } = await sb.auth.resetPasswordForEmail(u, { redirectTo: location.origin + location.pathname });
+  if (error) { showError('No se pudo enviar el correo: ' + CB.esc(error.message)); return; }
+  showError('📧 Te enviamos un correo a <b>' + CB.esc(u) + '</b>. Abre el enlace <b>desde este mismo dispositivo</b> y aquí podrás crear tu nueva contraseña. Revisa también la carpeta de spam.');
+}
+// Al abrir el enlace del correo de recuperación, Supabase inicia sesión y avisa con PASSWORD_RECOVERY
+sb.auth.onAuthStateChange(function(evento){
+  if (evento === 'PASSWORD_RECOVERY') {
+    mostrarCambioClave(null, null, false, '🔐 Crea tu nueva contraseña.');
+    document.getElementById('grupo-correo').style.display = 'none';
+  }
+});
 
 /* ─── LOGIN SUBMIT ─── */
 async function handleLogin(e) {
@@ -1089,7 +580,9 @@ async function handleLogin(e) {
       // El email del estudiante es cedula@charlesbabbage.edu.ec
       email = rawUser + '@charlesbabbage.edu.ec';
     } else {
-      email = rawUser;
+      // Los docentes creados desde el panel tienen correo cedula@charlesbabbage.edu.ec:
+      // si escriben solo la cédula, completamos el correo.
+      email = rawUser.includes('@') ? rawUser : rawUser + '@charlesbabbage.edu.ec';
     }
 
     // Autenticar con Supabase
@@ -1114,17 +607,34 @@ async function handleLogin(e) {
 
     const rolList = roles.map(r => r.rol);
 
-    // Redirigir según rol (admin tiene prioridad)
-    if (rolList.includes('admin')) {
-      window.location.href = 'admin.html';
-    } else if (rolList.includes('docente')) {
-      window.location.href = 'docente.html';
-    } else if (rolList.includes('estudiante')) {
-      window.location.href = 'estudiante.html';
-    } else {
+    // Rol de destino (admin tiene prioridad)
+    let destino = null;
+    if (rolList.includes('admin')) destino = 'admin.html';
+    else if (rolList.includes('docente')) destino = 'docente.html';
+    else if (rolList.includes('estudiante')) {
+      const { data: est } = await sb.from('estudiantes').select('activo,estado').eq('user_id', authData.user.id).maybeSingle();
+      if (!est || est.activo === false) {
+        const motivo = est && est.estado === 'graduado' ? 'Ya te graduaste: tu cuenta está cerrada.' : 'Tu matrícula está inactiva. Acércate a secretaría.';
+        showError(motivo);
+        await sb.auth.signOut();
+        return;
+      }
+      destino = 'estudiante.html';
+    }
+    if (!destino) {
       showError('Rol no reconocido. Contacta al administrador.');
       await sb.auth.signOut();
+      return;
     }
+
+    // ¿Debe cambiar la contraseña? (primer ingreso, o sigue usando su cédula)
+    const { data: perfil } = await sb.from('profiles').select('cedula,correo,clave_cambiada').eq('id', authData.user.id).maybeSingle();
+    const usaCedula = perfil && perfil.cedula && password === perfil.cedula;
+    if (perfil && (perfil.clave_cambiada === false || usaCedula)) {
+      mostrarCambioClave(destino, perfil, rolList.includes('estudiante') && !rolList.includes('docente'));
+      return;
+    }
+    window.location.href = destino;
 
   } catch(err) {
     showError('Error de conexión. Intenta nuevamente.');

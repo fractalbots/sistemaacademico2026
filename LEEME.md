@@ -1,0 +1,148 @@
+# Sistema Académico Charles Babbage — Mejoras diciembre 2026
+
+## Cómo instalar (2 pasos, en este orden)
+
+### Paso 1. Actualizar la base de datos (una sola vez)
+> ✅ **Ya aplicado el 2 de diciembre de 2026.** Salta este paso.
+
+1. Entra a https://supabase.com/dashboard y abre el proyecto del colegio.
+2. Menú izquierdo → **SQL Editor** → **New query**.
+3. Abre el archivo `supabase/01_mejoras_2026.sql`, copia TODO su contenido, pégalo y pulsa **Run**.
+4. Al final debe aparecer una tablita con `periodo_actual = 2025-2026`.
+   Si sale un error en rojo, copia el mensaje y envíalo; no se habrá cambiado nada (el script se deshace solo si falla).
+
+El script **no borra datos**. Se puede ejecutar dos veces sin problema.
+
+### Paso 2. Publicar la página
+Los archivos son HTML simples (no hay que compilar nada). Opciones:
+
+- **Vercel (cuando reactives la cuenta):** sube estos archivos al repositorio de GitHub (reemplazando los anteriores, incluida la carpeta nueva `supabase/` y el archivo nuevo `comun.js`). Vercel publica solo.
+- **Gratis mientras tanto (Netlify Drop):** entra a https://app.netlify.com/drop y arrastra la carpeta descomprimida. Te da un enlace al instante.
+- **GitHub Pages:** en el repositorio → Settings → Pages → Branch `main` → Save.
+
+> Importante: publica los archivos nuevos **después** del Paso 1. Los archivos nuevos y la base actualizada van juntos.
+
+---
+
+## Qué se arregló / qué hay nuevo
+
+### 1. Noticias del login
+- **Causa:** la base no dejaba leer las noticias sin iniciar sesión (y/o no dejaba guardar al admin), así que el login mostraba unas noticias fijas escritas en el código.
+- **Arreglo:** permisos corregidos en la base y se quitaron las noticias fijas. Ahora lo que el admin publica o edita aparece en el login al recargar.
+- Si algún día la base rechaza un cambio, el panel ahora lo avisa en vez de decir "guardado".
+
+### 2. Excel
+- **Todas las exportaciones tienen el mismo diseño institucional:** nombre del colegio y título en azul, sello arriba a la derecha (si está subido), encabezados azules, bordes, filas alternadas, notas menores a 7 en rojo, estados con color (Aprobado verde, Supletorio/Incompleto naranja, No aprobado rojo), encabezado fijo al desplazarse y listo para imprimir en una hoja de ancho.
+- **Calificaciones → 📗 Excel:** notas del curso y trimestre elegidos.
+- **Sábana anual → 📗 Excel del curso:** T1, T2, T3, promedio, supletorio y resultado por materia.
+- **Sábana anual → 📚 Excel GENERAL:** todo el colegio, una hoja por curso más una hoja "Resumen" con la situación de cada estudiante.
+- **Estudiantes → 📗 / 📄 en cada fila:** libreta anual del estudiante en Excel o PDF (el PDF lleva el sello y espacio para firmas).
+- **Docentes:** botón 📗 Excel junto al PDF.
+- **Estudiantes:** botón "Descargar mis notas (Excel)".
+
+### 3. Notas incompletas
+- Si falta un insumo o la prueba, el trimestre **no muestra total** (sale "Inc."/"Incompleto"). Antes las notas vacías se contaban como 0 y salía una nota falsa.
+- El **promedio anual** solo aparece cuando los 3 trimestres están completos.
+- También se arregló que una nota de **0** se mostraba como casilla vacía al docente.
+
+### 4. Sello y fotos
+- **Admin → Sello del colegio:** subir el PNG del sello. Aparece en los PDF y en el login.
+- **Estudiante:** clic en su círculo de perfil o en "📷 Cambiar foto". La foto se ve también en la lista de estudiantes del admin.
+
+### 5. Dar de baja
+- **Estudiantes → ⛔** pide fecha y motivo. El estudiante deja de salir en las listas de los docentes y ya no puede entrar, pero **sus notas se conservan**. Con **↩️** se reincorpora.
+- Filtro arriba: Activos / Dados de baja / Graduados / Todos. Botón 📗 para sacar la lista en Excel.
+
+### 6. Cambio de año lectivo (Admin → Año lectivo / Matrículas)
+1. Descarga el respaldo en Excel.
+2. "Calcular sugerencias": el sistema propone quién **promueve**, **repite** o se **retira** según sus notas finales (con supletorio). Puedes cambiar cualquiera.
+3. Escribe el nuevo año (ej. 2026-2027) y confirma. Todos suben de curso, los de Tercero BGU quedan como **graduados**, se guarda el historial y se cierran los períodos de notas.
+4. Matricula a los nuevos desde una plantilla de Excel (la contraseña inicial es la cédula) o uno por uno.
+
+- Arriba a la derecha hay un selector **Año lectivo** para ver las calificaciones, sábanas y libretas de años anteriores.
+- Las notas de 2025-2026 quedan guardadas como historial. Nada se borra.
+
+### Otros arreglos
+- Docentes pueden entrar con su cédula sola (antes tenían que escribir el correo completo).
+- Fechas de noticias: ya no salen con el mes anterior por la zona horaria.
+- Textos de noticias y nombres se muestran de forma segura (no ejecutan HTML).
+- Estudiante dado de baja o graduado ve un mensaje claro al intentar entrar.
+
+### 7. Contraseñas y cuentas (seguridad)
+- **Primer ingreso:** el admin crea al estudiante o docente; entra con su **cédula como usuario y contraseña**. El sistema le **obliga** a crear una contraseña nueva (mínimo 8 caracteres, con letras, sin la cédula) antes de dejarle usar el sistema. Así nadie puede entrar a la cuenta de otro solo sabiendo su cédula. Los administradores no están obligados.
+- **Mi cuenta / Mis datos:** cada usuario puede cambiar su contraseña, registrar su correo y actualizar teléfono (y datos del representante, en estudiantes).
+- **Olvidé mi contraseña:**
+  - Docentes y admin: botón en el login, llega un correo con enlace que abre el formulario de nueva contraseña.
+  - Estudiantes: el admin pulsa **🔑** en su fila; la contraseña vuelve a ser la cédula y el sistema le obliga a cambiarla al entrar. (Es lo más seguro y no depende de correos.)
+- **🔑 también en Docentes**, y el admin puede cambiar el correo de un docente al editarlo.
+- **Funciones peligrosas desactivadas en Supabase:** `recrear-usuarios` (borraba todas las cuentas sin pedir clave), `reset-passwords` y `create-user` (cualquiera podía crear un administrador). Las reemplazan `crear-usuario`, `admin-usuarios` y `mi-cuenta`, que solo responden a quien corresponde.
+- Los estudiantes ya **no pueden ver las notas de otros** (antes la base lo permitía).
+
+### ⚠️ Para que el correo de recuperación funcione (hazlo tú, 1 minuto)
+El problema de "llega el correo pero no hace nada" es porque Supabase manda el enlace a una dirección vieja.
+1. Supabase → **Authentication → URL Configuration**.
+2. **Site URL:** pon la dirección donde publiques el sistema (ej. `https://tu-sitio.netlify.app`).
+3. **Redirect URLs:** agrega `https://tu-sitio.netlify.app/**` (y la de Vercel cuando la reactives).
+4. Opcional: Authentication → **Emails → Reset Password**, cambia el texto a español.
+- Supabase gratis envía muy pocos correos por hora. Si el colegio crece, configura un SMTP propio (Authentication → SMTP, por ejemplo con Gmail o Resend).
+
+### ¿Cambiar de tecnología?
+No hace falta. El sistema es HTML estático + Supabase: es lo más rápido y estable que hay en Vercel o Netlify (no hay servidor que se caiga). Pasar a Next.js no lo haría más rápido; solo añadiría complejidad. Lo que sí conviene es tener el código en GitHub y un dominio propio.
+
+## Pendiente / a tener en cuenta
+- El interruptor "Acceso" de la lista de **docentes** solo cambia el texto en pantalla, no bloquea de verdad (venía así). Para bloquear a un docente hay que quitarle el rol o desactivarlo en Supabase → Authentication.
+- La matrícula masiva y el botón "Nuevo estudiante" usan la función `crear-usuario` (nueva, ya publicada en tu Supabase). El código está en `supabase/functions/`.
+- Fase 2 sugerida (nivel Classe365): asistencia diaria, portal de representantes, horarios, comunicados y reportes de rendimiento.
+
+---
+
+## FASE 2 (diciembre 2026): asistencia, representantes, horarios, calendario y certificados
+
+### Instalar (una sola vez)
+1. Supabase → **SQL Editor** → **New query**.
+2. Copia TODO el archivo `supabase/02_fase2.sql`, pégalo y pulsa **Run**.
+3. Al final sale una tablita con 4 filas (asistencia, horarios, calendario, documentos_emitidos). Si sale error en rojo, no se cambia nada; envía el mensaje.
+4. Publica los archivos del zip (incluye el archivo nuevo `fase2.js`).
+
+### Qué hay nuevo
+**Administrador** (menú "Organización escolar"):
+- **Cursos y materias:** crear, editar y desactivar cursos y materias; asignar qué docente da cada materia en cada curso. El *orden* de los cursos define a cuál pasan al cerrar el año.
+- **Horarios:** se arma el horario de cada curso con las materias asignadas. El sistema **no deja** poner a un docente en dos cursos a la misma hora ni dos clases cruzadas en un curso. Exporta a Excel (todos los cursos) y PDF.
+- **Calendario:** feriados, exámenes, reuniones, actividades y entregas; para todos, solo docentes, o un curso.
+- **Asistencia:** reporte por curso y fechas (faltas, justificadas, atrasos, % de asistencia, en rojo si es menor al 85 %). Clic en un estudiante para ver el detalle y **justificar** faltas. Excel.
+- **Documentos y certificados:** certificado de **matrícula** y de **promoción** en PDF con sello, firmas del rector y secretaría y número de registro. El de promoción solo se emite si el estudiante aprobó todo. También desde el botón **📜** en la lista de estudiantes. Aquí se guardan los nombres del rector, secretario, ciudad y código AMIE.
+
+**Docente** (menú "Aula"):
+- **Tomar asistencia:** elige materia, curso y fecha; marca P (presente), A (atraso), F (falta) o J (justificada). Botón "Todos presentes".
+- **Mi horario** (con PDF) y **Calendario**.
+
+**Estudiante / representante** (menú "Mi colegio"):
+- **Mi asistencia:** porcentaje, faltas, atrasos por materia y lista de fechas.
+- **Horario de clases** (con PDF) y **Calendario**.
+- **Representante:** los padres entran con la **misma cuenta del estudiante** y ven en una sola pantalla: datos del representante, asistencia, notas del año, alertas (notas bajo 7 o 3+ faltas), próximos eventos y comunicados. Se puede imprimir.
+
+### Para empezar un año nuevo (orden recomendado)
+1. Cursos y materias → revisar cursos, materias y asignaciones de docentes.
+2. Horarios → armar el horario de cada curso.
+3. Calendario → cargar feriados y fechas de exámenes.
+4. Control de notas → abrir el primer trimestre.
+
+---
+
+## Paso 3 (opcional): editar la página web del colegio desde el sistema
+1. Supabase → **SQL Editor** → pega TODO `supabase/03_pagina_web.sql` → **Run** (requiere el paso 1 ya aplicado).
+2. En el panel del administrador aparece **🌐 Página web** en el menú: ahí se editan textos, fotos, noticias y cifras de la página pública (`admin-web.html`).
+
+---
+
+## Diseño nuevo (5 de diciembre de 2026)
+
+Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no se tocaron.
+
+- **Archivo nuevo `tema.css`**: colores, letras y estilo de los paneles de admin, docente, estudiante y del editor de la página web. Cada página lo carga con una línea `<link rel="stylesheet" href="tema.css"/>`.
+- **Login rehecho**: el colegio a la izquierda en granate y el formulario a la derecha. En el celular el formulario sale primero.
+- **Letras**: Bricolage Grotesque y Instrument Sans, las mismas de la web del colegio.
+- **Colores**: granate del colegio, latón (dorado) y fondo gris claro. Las notas se ven en verde (aprobado), naranja (supletorio) y rojo (reprobado), igual que antes.
+- **Menú lateral**: tiene una fila de perforaciones como las tarjetas que usaba Charles Babbage; la opción abierta queda marcada con un punto dorado.
+
+**Para volver al diseño anterior:** borra la línea de `tema.css` de cada página (el login anterior está en el respaldo).
