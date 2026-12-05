@@ -44,7 +44,7 @@ export default function Navbar() {
           solid && "border-b border-white/10 bg-ink/70 backdrop-blur-xl"
         )}
       >
-        <div className="wrap flex items-center justify-between gap-4">
+        <div className="wrap flex items-center justify-between gap-2 sm:gap-4">
           <Logo />
           <div className="hidden items-center gap-1 lg:flex">
             {NAV.map((n) => (
@@ -58,7 +58,7 @@ export default function Navbar() {
               </a>
             ))}
           </div>
-          <div className="flex items-center gap-[10px]">
+          <div className="flex flex-none items-center gap-[6px] sm:gap-[10px]">
             <a
               href={ENLACES.aulaVirtual}
               target="_blank"
@@ -76,7 +76,7 @@ export default function Navbar() {
             >
               <span className="hidden sm:inline">Sistema Académico</span>
               <span className="sm:hidden">Ingresar</span>
-              <span aria-hidden>↗</span>
+              <span aria-hidden className="hidden sm:inline">↗</span>
             </a>
             <button
               type="button"

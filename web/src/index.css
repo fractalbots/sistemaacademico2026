@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --acc: #c41e36;
+    --acc: #D9242D;
   }
   * {
     @apply box-border;
@@ -184,7 +184,7 @@ html { font-size-adjust: from-font; }
 /* Fondo de respaldo con el llenado del escudo si una imagen no carga */
 .bg-escudo {
   background:
-    linear-gradient(118deg, transparent 0 46%, #d4a942 46% 47.2%, #c41e36 47.2% 60%, transparent 60%),
+    linear-gradient(118deg, transparent 0 46%, #d4a942 46% 47.2%, #D9242D 47.2% 60%, transparent 60%),
     #0d0d0d;
 }
 

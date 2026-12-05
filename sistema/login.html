@@ -2,146 +2,178 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" href="favicon.png"/>
+<meta name="theme-color" content="#0D0D0D"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Charles Babbage — Acceso</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,400..600&family=Manrope:wght@400..800&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js"></script>
 <style>
-/* Login — Sistema Académico Charles Babbage (rediseño diciembre 2026)
-   Izquierda: el colegio en granate, con la fila de perforaciones de las
-   tarjetas de Babbage. Derecha: el formulario, claro y sin adornos. */
+/* Login — Sistema Académico Charles Babbage (diciembre 2026, mismo lenguaje que la web)
+   Fondo negro del escudo con la banda carmesí en diagonal y el filete dorado.
+   El formulario es un panel de vidrio con un borde dorado que gira despacio. */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --granate:#64101f;--granate-2:#8f1a2e;--granate-3:#a3192f;
-  --laton:#c49a3a;--laton-claro:#ecd49c;--laton-tx:#7d5a12;
-  --tinta:#1f1a1d;--tiza:#eceeec;--hoja:#fff;--linea:#d5d9d6;--gris:#5b6160;
-  --f-display:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif;
-  --f-text:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ink:#0d0d0d;--ink-2:#161213;--ink-3:#211b1c;
+  --carmesi:#d9242d;--carmesi-2:#9b1626;
+  --oro:#d4a942;--oro-2:#f0c96a;--oro-3:#b8922a;
+  --papel:#eeecea;--gris:#a7a1a2;
+  --f-display:'Fraunces',Georgia,serif;
+  --f-text:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
   /* nombres antiguos por si algún script los usa */
-  --red:var(--granate-2);--red2:var(--granate-3);--gold:var(--laton-tx);--gold2:var(--laton);--gold3:var(--laton-claro);
+  --red:var(--carmesi);--red2:var(--carmesi-2);--gold:var(--oro);--gold2:var(--oro);--gold3:var(--oro-2);
 }
-html,body{height:100%;overflow:hidden;background:var(--tiza);color:var(--tinta);font-family:var(--f-text);-webkit-font-smoothing:antialiased}
-:focus-visible{outline:2px solid var(--granate-2);outline-offset:2px}
-.left :focus-visible{outline-color:var(--laton)}
+html{font-size-adjust:from-font}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:#fff;font-family:var(--f-text);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--oro-2);outline-offset:3px;border-radius:6px}
 #bg-canvas,.scan-effect,.divider,.motto-line,.news-label .dot,.scroll-hint,.input-border{display:none!important}
 
-.shell{display:flex;height:100vh;width:100vw}
+/* Fondo: llenado del escudo + retícula fina */
+body::before{
+  content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(118deg,transparent 0 41.6%,var(--oro) 41.6% 42.1%,var(--carmesi-2) 42.1% 43.5%,var(--carmesi) 43.5% 61%,transparent 61%);
+  opacity:.9;
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/56px 56px,
+    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/56px 56px,
+    radial-gradient(70% 60% at 75% 50%,transparent 0,rgba(13,13,13,.55) 70%,rgba(13,13,13,.9) 100%);
+  -webkit-mask:linear-gradient(#000,#000);mask:linear-gradient(#000,#000);
+}
+@media (prefers-reduced-motion:no-preference){
+  body::before{animation:banda 22s ease-in-out infinite alternate}
+  @keyframes banda{to{transform:translate3d(-3%,2%,0)}}
+}
+
+.shell{position:relative;z-index:1;display:flex;height:100vh;height:100dvh;width:100vw}
 
 /* ── Columna del colegio ── */
-.left{
-  flex:1.2;position:relative;display:flex;flex-direction:column;justify-content:space-between;
-  padding:44px 56px 36px 72px;color:#fff;overflow:hidden;
-  background-color:var(--granate);
-  background-image:radial-gradient(circle at 18px 12px,rgba(0,0,0,.28) 3.4px,transparent 4px);
-  background-size:36px 24px;background-repeat:repeat-y;
-}
+.left{flex:1.2;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:44px 56px 36px 64px;overflow:hidden}
 .left>div:first-child{display:flex;flex-direction:column;min-height:0;flex:1}
+.school-header{display:flex;align-items:center;gap:22px}
+.shield-wrap{width:104px;height:104px;flex-shrink:0;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+.shield-wrap img{width:100%;height:100%;object-fit:contain}
+.school-title{display:flex;flex-direction:column;gap:8px}
+.school-title span{font-size:.92rem;font-weight:600;letter-spacing:.02em;color:var(--oro-2)}
+.school-title h1{font-family:var(--f-display);font-optical-sizing:auto;font-weight:600;font-size:clamp(2.8rem,5.6vw,5.4rem);line-height:.95;letter-spacing:-.015em;color:#fff;text-wrap:balance}
+.motto{margin:22px 0 0;max-width:34ch}
+.motto-text{font-family:var(--f-display);font-style:italic;font-size:1.2rem;line-height:1.35;color:var(--oro-2)}
 
-.school-header{display:flex;flex-direction:column;align-items:flex-start;gap:28px}
-.shield-wrap{width:54px;height:62px;flex-shrink:0}
-.shield-wrap svg,.shield-wrap img{width:100%;height:100%;object-fit:contain}
-.school-title{display:flex;flex-direction:column;gap:10px}
-.school-title span{font-size:.95rem;font-weight:500;color:rgba(255,255,255,.72)}
-.school-title h1{
-  font-family:var(--f-display);font-stretch:75%;font-weight:800;
-  font-size:clamp(3.6rem,7.4vw,7rem);line-height:.86;letter-spacing:-.035em;
-  max-width:7.2ch;color:#fff;
-}
-.motto{margin:18px 0 0}
-.motto-text{font-style:italic;font-size:1.05rem;color:var(--laton-claro)}
-
-.news-section{margin-top:40px;display:flex;flex-direction:column;min-height:0;flex:1;max-width:640px}
-.news-label{margin-bottom:6px}
-.news-label span{font-family:var(--f-display);font-stretch:88%;font-weight:700;font-size:1.15rem;color:#fff}
+.news-section{margin-top:36px;display:flex;flex-direction:column;min-height:0;flex:1;max-width:600px}
+.news-label{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.news-label::before{content:"";width:9px;height:9px;transform:rotate(45deg);background:var(--oro)}
+.news-label span{font-family:var(--f-display);font-style:italic;font-weight:500;font-size:1.1rem;color:#fff}
 .news-scroll-wrap{position:relative;min-height:0;flex:1;display:flex}
-.news-cards{overflow-y:auto;max-height:100%;padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
-.news-cards::-webkit-scrollbar{width:4px}
-.news-cards::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:4px}
-.news-card{padding:14px 0 15px;border-top:1px solid rgba(255,255,255,.16)}
-.news-card:first-child{border-top:0}
-.news-badge{display:flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--laton-claro);margin-bottom:4px}
-.news-badge .icon{font-size:.85rem}
-.news-badge span[style]{color:rgba(255,255,255,.62)!important;font-size:.78rem!important;font-weight:500;font-variant-numeric:tabular-nums}
-.news-card h3{font-size:1.02rem;font-weight:600;line-height:1.3;color:#fff;margin-bottom:3px}
-.news-card p{font-size:.88rem;line-height:1.5;color:rgba(255,255,255,.76);max-width:62ch}
+.news-cards{overflow-y:auto;max-height:100%;width:100%;padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(212,169,66,.4) transparent;display:flex;flex-direction:column;gap:10px}
+.news-card{padding:14px 18px;border-radius:14px;background:rgba(13,13,13,.55);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .25s,transform .25s}
+.news-card:hover{border-color:rgba(212,169,66,.45);transform:translateX(4px)}
+.news-badge{display:flex;align-items:center;gap:7px;font-size:.78rem;font-weight:600;color:var(--oro-2);margin-bottom:4px}
+.news-badge span[style]{color:rgba(255,255,255,.55)!important;font-size:.76rem!important;font-weight:500;font-variant-numeric:tabular-nums}
+.news-card h3{font-size:1rem;font-weight:700;line-height:1.3;color:#fff;margin-bottom:3px}
+.news-card p{font-size:.88rem;line-height:1.55;color:rgba(255,255,255,.72);max-width:62ch}
 
-.left-footer{display:flex;align-items:flex-end;gap:36px;padding-top:22px;border-top:1px solid rgba(255,255,255,.16);margin-top:20px;flex-wrap:wrap}
+.left-footer{display:flex;align-items:flex-end;gap:32px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);margin-top:20px;flex-wrap:wrap}
 .left-footer .info-item{display:flex;flex-direction:column;gap:2px}
-.left-footer .info-item span:first-child{font-size:.76rem;color:rgba(255,255,255,.6)}
+.left-footer .info-item span:first-child{font-size:.74rem;color:rgba(255,255,255,.55)}
 .left-footer .info-item span:last-child{font-size:.9rem;color:#fff;font-variant-numeric:tabular-nums}
 .left-footer .steam-badges{display:flex;gap:6px;margin-left:auto}
-.steam-badge{font-size:.76rem;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid rgba(236,212,156,.45);color:var(--laton-claro)}
+.steam-badge{font-size:.76rem;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid rgba(240,201,106,.35);color:var(--oro-2);background:rgba(13,13,13,.4)}
 
-/* ── Columna del formulario ── */
-.right{flex:1;min-width:420px;display:flex;align-items:center;justify-content:center;padding:40px 48px;background:var(--tiza);overflow-y:auto}
-.login-box{width:100%;max-width:380px}
-.login-shield{width:44px;height:52px;margin-bottom:22px}
-.login-shield svg,.login-shield img{width:100%;height:100%;object-fit:contain}
+/* ── Panel del formulario: vidrio con borde dorado ── */
+@property --giro{syntax:"<angle>";inherits:false;initial-value:0deg}
+.right{flex:1;min-width:440px;display:flex;align-items:center;justify-content:center;padding:40px 48px;overflow-y:auto}
+.login-box{
+  position:relative;width:100%;max-width:410px;padding:34px 32px 26px;border-radius:24px;
+  background:linear-gradient(160deg,rgba(33,27,28,.82),rgba(13,13,13,.88));
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
+  box-shadow:0 40px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.login-box::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:conic-gradient(from var(--giro),rgba(212,169,66,.15),rgba(240,201,106,.9) 12%,rgba(212,169,66,.15) 26%,rgba(217,36,45,.5) 50%,rgba(212,169,66,.15) 74%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+@media (prefers-reduced-motion:no-preference){
+  .login-box::before{animation:giro 9s linear infinite}
+  @keyframes giro{to{--giro:360deg}}
+  .login-box{animation:entra .9s cubic-bezier(.16,1,.3,1) both}
+  @keyframes entra{from{opacity:0;transform:translateY(24px) scale(.98)}}
+}
+.login-shield{width:58px;height:58px;margin-bottom:18px}
+.login-shield img{width:100%;height:100%;object-fit:contain}
 .login-title{margin-bottom:22px}
-.login-title h2{font-family:var(--f-display);font-stretch:82%;font-weight:700;font-size:2.1rem;line-height:1;letter-spacing:-.025em;color:var(--tinta)}
-.login-title p{font-size:.92rem;color:var(--gris);margin-top:6px}
+.login-title h2{font-family:var(--f-display);font-weight:600;font-size:2.15rem;line-height:1.02;letter-spacing:-.01em;color:#fff}
+.login-title p{font-size:.92rem;color:var(--gris);margin-top:8px}
 
-.role-selector{display:flex;gap:2px;padding:3px;background:#dfe2e0;border-radius:8px;margin-bottom:14px}
-.role-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;border-radius:6px;background:transparent;font-family:var(--f-text);font-size:.88rem;font-weight:500;color:var(--gris);cursor:pointer;transition:background .15s,color .15s}
-.role-btn .r-icon{font-size:.9rem;filter:grayscale(1);opacity:.6}
-.role-btn:hover{color:var(--tinta)}
-.role-btn.active{background:var(--hoja);color:var(--tinta);font-weight:600;box-shadow:0 1px 2px rgba(31,26,29,.14)}
+.role-selector{display:flex;gap:4px;padding:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:999px;margin-bottom:16px}
+.role-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;border-radius:999px;background:transparent;font-family:var(--f-text);font-size:.86rem;font-weight:600;color:var(--gris);cursor:pointer;transition:background .2s,color .2s}
+.role-btn .r-icon{font-size:.9rem;filter:grayscale(1);opacity:.55}
+.role-btn:hover{color:#fff}
+.role-btn.active{background:var(--oro);color:var(--ink);box-shadow:0 6px 18px rgba(212,169,66,.28)}
 .role-btn.active .r-icon{filter:none;opacity:1}
 
-.user-hint{font-size:.84rem;line-height:1.45;color:var(--gris);padding:2px 0 2px 12px;border-left:3px solid var(--laton);margin-bottom:20px}
-.user-hint span{color:var(--tinta);font-weight:600}
+.user-hint{font-size:.84rem;line-height:1.5;color:rgba(255,255,255,.7);padding:2px 0 2px 12px;border-left:2px solid var(--oro);margin-bottom:20px}
+.user-hint span{color:var(--oro-2);font-weight:700}
 
 .form-group{margin-bottom:16px}
-.form-label{display:block;font-size:.84rem;font-weight:600;color:var(--tinta);margin-bottom:6px}
+.form-label{display:block;font-size:.82rem;font-weight:600;color:rgba(255,255,255,.82);margin-bottom:7px}
 .input-wrap{position:relative;display:flex;align-items:center}
-.input-icon{position:absolute;left:13px;font-size:.9rem;filter:grayscale(1);opacity:.55;pointer-events:none}
-.form-input{width:100%;height:46px;padding:0 44px 0 40px;border:1px solid var(--linea);border-radius:6px;background:var(--hoja);font-family:var(--f-text);font-size:.98rem;color:var(--tinta);outline:none;transition:border-color .15s,box-shadow .15s}
-.form-input::placeholder{color:#8a908e}
-.form-input:focus{border-color:var(--granate-2);box-shadow:0 0 0 3px rgba(143,26,46,.14)}
-.input-wrap:focus-within .input-icon{opacity:.9}
-.toggle-pass{position:absolute;right:6px;width:34px;height:34px;border:0;border-radius:5px;background:transparent;cursor:pointer;font-size:.9rem;filter:grayscale(1);opacity:.6}
-.toggle-pass:hover{opacity:1;background:#f1f2f1}
+.input-icon{position:absolute;left:14px;font-size:.9rem;filter:grayscale(1) brightness(1.6);opacity:.5;pointer-events:none}
+.form-input{width:100%;height:50px;padding:0 46px 0 42px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(0,0,0,.35);font-family:var(--f-text);font-size:1rem;color:#fff;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+.form-input::placeholder{color:rgba(255,255,255,.35)}
+.form-input:focus{border-color:var(--oro);background:rgba(0,0,0,.5);box-shadow:0 0 0 4px rgba(212,169,66,.16)}
+.form-input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 40px #1a1516 inset;caret-color:#fff}
+.input-wrap:focus-within .input-icon{opacity:.95}
+.toggle-pass{position:absolute;right:8px;width:34px;height:34px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:.9rem;filter:grayscale(1) brightness(1.6);opacity:.55}
+.toggle-pass:hover{opacity:1;background:rgba(255,255,255,.08)}
 
-.btn-login{width:100%;height:48px;margin-top:6px;border:0;border-radius:6px;background:var(--granate-2);color:#fff;font-family:var(--f-text);font-size:1rem;font-weight:600;cursor:pointer;transition:background .15s}
-.btn-login:hover{background:var(--granate)}
+.btn-login{position:relative;width:100%;height:52px;margin-top:8px;border:0;border-radius:999px;background:var(--oro);color:var(--ink);font-family:var(--f-text);font-size:1rem;font-weight:700;cursor:pointer;overflow:hidden;transition:background .25s,transform .25s,box-shadow .25s;box-shadow:0 14px 32px rgba(212,169,66,.22)}
+.btn-login::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+.btn-login:hover{background:var(--oro-2);transform:translateY(-1px)}
+.btn-login:hover::after{transform:translateX(120%)}
 .btn-login:disabled{opacity:.65;cursor:progress}
 
-#login-error{background:#f8e5e8!important;border:1px solid #eec5cc!important;color:#7d1323!important;border-radius:6px!important}
+#login-error{background:rgba(217,36,45,.14)!important;border:1px solid rgba(217,36,45,.45)!important;color:#ffb4b8!important;border-radius:12px!important}
 
-.gold-line{height:1px;background:var(--linea);margin:26px 0 16px}
-.login-footer{font-size:.86rem;line-height:1.4}
-.login-footer br+br{display:none}
-.login-footer a{color:var(--granate-2);text-decoration:none;font-weight:500}
+.gold-line{height:1px;background:linear-gradient(90deg,transparent,rgba(212,169,66,.5),transparent);margin:24px 0 16px}
+.login-footer{font-size:.86rem;line-height:1.4;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.login-footer br{display:none}
+.login-footer a{color:var(--oro-2);text-decoration:none;font-weight:600}
 .login-footer a:hover{text-decoration:underline}
-.login-footer a+br+br+a,.login-footer a:last-child{display:inline-block;margin-top:8px;color:var(--gris);font-weight:400}
+.login-footer a:last-child{color:rgba(255,255,255,.6);font-weight:500}
 
 /* ── Pantallas medianas y móviles ── */
 @media (max-width:1100px){
-  .left{padding:36px 36px 28px 60px}
-  .right{min-width:380px;padding:32px}
+  .left{padding:36px 32px 28px 40px}
+  .right{min-width:400px;padding:32px}
+  .shield-wrap{width:84px;height:84px}
 }
 @media (max-width:900px){
   html,body{overflow:auto}
   .shell{flex-direction:column;height:auto;min-height:100vh}
-  .left{flex:none;padding:28px 22px 24px 52px;background-size:30px 22px;background-image:radial-gradient(circle at 15px 11px,rgba(0,0,0,.28) 3px,transparent 3.6px)}
-  .school-header{flex-direction:row;align-items:center;gap:16px}
-  .shield-wrap{width:42px;height:48px}
+  .left{flex:none;padding:28px 22px 30px}
+  .school-header{gap:14px}
+  .shield-wrap{width:64px;height:64px}
   .school-title{gap:4px}
-  .school-title h1{font-size:2.6rem;max-width:none;line-height:.92}
-  .motto{margin-top:10px}
+  .school-title h1{font-size:2.4rem}
+  .motto{margin-top:12px}
   .news-section{margin-top:22px;flex:none}
-  .news-cards{max-height:230px}
+  .news-cards{max-height:260px}
   .left-footer{gap:18px}
   .left-footer .steam-badges{margin-left:0}
-  .right{min-width:0;padding:32px 22px 44px;order:-1}
-  .login-shield{width:36px;height:42px;margin-bottom:14px}
+  .right{min-width:0;padding:28px 16px 12px;order:-1}
+  .login-box{padding:28px 22px 22px}
+  .login-shield{width:50px;height:50px;margin-bottom:14px}
 }
 @media (max-width:480px){
-  .school-title h1{font-size:2.15rem}
-  .role-btn{font-size:.82rem;padding:9px 4px}
+  .school-title h1{font-size:2rem}
+  .role-btn{font-size:.8rem;padding:9px 4px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -159,35 +191,7 @@ html,body{height:100%;overflow:hidden;background:var(--tiza);color:var(--tinta);
     <div>
       <!-- School Header -->
       <div class="school-header">
-        <div class="shield-wrap">
-          <!-- Using SVG placeholder shield since we can't embed the actual logo file -->
-          <svg viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#c9a84c"/>
-                <stop offset="50%" stop-color="#f0c96a"/>
-                <stop offset="100%" stop-color="#b8922a"/>
-              </linearGradient>
-              <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#9b1626"/>
-                <stop offset="100%" stop-color="#c41e36"/>
-              </linearGradient>
-            </defs>
-            <path d="M50 2 L95 20 L95 65 Q95 95 50 118 Q5 95 5 65 L5 20 Z" fill="url(#sg)" stroke="#c9a84c" stroke-width="1.5"/>
-            <path d="M50 8 L89 24 L89 64 Q89 91 50 112 Q11 91 11 64 L11 24 Z" fill="#0d0d0d"/>
-            <!-- diagonal split -->
-            <path d="M11 24 L89 80 L89 64 L11 55 Z" fill="url(#rg)" opacity="0.7"/>
-            <path d="M11 55 L89 80 L89 91 Q72 104 50 112 Q28 104 11 91 Z" fill="url(#rg)"/>
-            <!-- letters -->
-            <text x="28" y="58" font-family="serif" font-size="14" fill="#f0c96a" font-style="italic">CH</text>
-            <text x="56" y="45" font-family="serif" font-size="12" fill="#f0c96a" font-style="italic">B</text>
-            <!-- feather -->
-            <path d="M42 72 Q48 60 55 78 Q50 70 45 82 Q43 77 42 72Z" fill="#fff" opacity="0.85"/>
-            <!-- book top right -->
-            <rect x="62" y="24" width="16" height="12" rx="1" fill="none" stroke="#f0c96a" stroke-width="1.2" opacity="0.8"/>
-            <line x1="70" y1="24" x2="70" y2="36" stroke="#f0c96a" stroke-width="1" opacity="0.8"/>
-          </svg>
-        </div>
+        <div class="shield-wrap"><img src="logo.png" alt="Escudo del Colegio Charles Babbage" width="506" height="512" fetchpriority="high"/></div>
         <div class="school-title">
           <span>Colegio Particular Mixto</span>
           <h1>Charles Babbage</h1>
@@ -197,7 +201,7 @@ html,body{height:100%;overflow:hidden;background:var(--tiza);color:var(--tinta);
       <!-- Motto -->
       <div class="motto">
         <div class="motto-line"></div>
-        <span class="motto-text">Dios, Patria y Libertad</span>
+        <span class="motto-text">Disciplina y ciencia al servicio de la patria</span>
         <div class="motto-line"></div>
       </div>
 
@@ -252,27 +256,7 @@ html,body{height:100%;overflow:hidden;background:var(--tiza);color:var(--tinta);
     <div class="login-box">
 
       <!-- Shield -->
-      <div class="login-shield">
-        <svg viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg" width="72" height="72">
-          <defs>
-            <linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#c9a84c"/><stop offset="50%" stop-color="#f0c96a"/><stop offset="100%" stop-color="#b8922a"/>
-            </linearGradient>
-            <linearGradient id="rg2" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#9b1626"/><stop offset="100%" stop-color="#c41e36"/>
-            </linearGradient>
-          </defs>
-          <path d="M50 2 L95 20 L95 65 Q95 95 50 118 Q5 95 5 65 L5 20 Z" fill="url(#sg2)" stroke="#c9a84c" stroke-width="1.5"/>
-          <path d="M50 8 L89 24 L89 64 Q89 91 50 112 Q11 91 11 64 L11 24 Z" fill="#0d0d0d"/>
-          <path d="M11 24 L89 80 L89 64 L11 55 Z" fill="url(#rg2)" opacity="0.7"/>
-          <path d="M11 55 L89 80 L89 91 Q72 104 50 112 Q28 104 11 91 Z" fill="url(#rg2)"/>
-          <text x="28" y="58" font-family="serif" font-size="14" fill="#f0c96a" font-style="italic">CH</text>
-          <text x="56" y="45" font-family="serif" font-size="12" fill="#f0c96a" font-style="italic">B</text>
-          <path d="M42 72 Q48 60 55 78 Q50 70 45 82 Q43 77 42 72Z" fill="#fff" opacity="0.85"/>
-          <rect x="62" y="24" width="16" height="12" rx="1" fill="none" stroke="#f0c96a" stroke-width="1.2" opacity="0.8"/>
-          <line x1="70" y1="24" x2="70" y2="36" stroke="#f0c96a" stroke-width="1" opacity="0.8"/>
-        </svg>
-      </div>
+      <div class="login-shield"><img src="logo.png" alt="" width="506" height="512"/></div>
 
       <!-- Title -->
       <div class="login-title">
@@ -350,7 +334,7 @@ html,body{height:100%;overflow:hidden;background:var(--tiza);color:var(--tinta);
       <div class="login-footer">
         <a href="#" onclick="olvideClave();return false;">¿Olvidaste tu contraseña?</a>
         <br/><br/>
-        <a href="https://colegiocharlesbabbage.com" target="_blank">🌐 colegiocharlesbabbage.com</a>
+        <a href="/">Volver a la web del colegio</a>
       </div>
 
     </div>

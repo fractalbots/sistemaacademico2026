@@ -3,7 +3,7 @@ import { GALERIA, TEXTOS } from "../data/content";
 import Reveal from "./Reveal";
 import { prefersReducedMotion } from "../lib/hooks";
 
-const ACCENTS = ["#C41E36", "#D4A942", "#7E1222", "#B8922A"];
+const ACCENTS = ["#D9242D", "#D4A942", "#7E1222", "#B8922A"];
 
 /**
  * Carrusel en movimiento continuo.

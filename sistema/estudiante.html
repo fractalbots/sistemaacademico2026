@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" href="favicon.png"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Estudiante — Charles Babbage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,400..600&family=Manrope:wght@400..800&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -235,6 +235,7 @@ table.main-table tbody td{padding:0;vertical-align:middle}
   .sidebar, .topbar, .main { visibility: hidden; }
 </style>
 <link rel="stylesheet" href="tema.css"/>
+<link rel="stylesheet" href="tema-web.css"/>
 </head>
 <body>
 
@@ -244,18 +245,7 @@ table.main-table tbody td{padding:0;vertical-align:middle}
 <!-- ── SIDEBAR ── -->
 <nav class="sidebar" id="sidebar">
   <div class="sb-logo">
-    <svg viewBox="0 0 100 120" fill="none">
-      <defs>
-        <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c9a84c"/><stop offset="50%" stop-color="#f0c96a"/><stop offset="100%" stop-color="#b8922a"/></linearGradient>
-        <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9b1626"/><stop offset="100%" stop-color="#c41e36"/></linearGradient>
-      </defs>
-      <path d="M50 2 L95 20 L95 65 Q95 95 50 118 Q5 95 5 65 L5 20 Z" fill="url(#sg)"/>
-      <path d="M50 8 L89 24 L89 64 Q89 91 50 112 Q11 91 11 64 L11 24 Z" fill="#1a1a2e"/>
-      <path d="M11 24 L89 80 L89 64 L11 55 Z" fill="url(#rg)" opacity="0.75"/>
-      <path d="M11 55 L89 80 L89 91 Q72 104 50 112 Q28 104 11 91 Z" fill="url(#rg)"/>
-      <text x="28" y="60" font-family="serif" font-size="14" fill="#f0c96a" font-style="italic">CH</text>
-      <text x="58" y="46" font-family="serif" font-size="11" fill="#f0c96a" font-style="italic">B</text>
-    </svg>
+    <img class="logo-escudo" src="logo.png" alt="" width="46" height="46" style="width:46px;height:46px;object-fit:contain;flex:none"/>
     <div class="sb-logo-text">
       <span>Colegio</span>
       <strong>Charles Babbage</strong>

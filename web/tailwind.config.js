@@ -10,7 +10,7 @@ export default {
         ink: { DEFAULT: "#0D0D0D", 900: "#161213", 800: "#211B1C" },   // negro del escudo   // fondos oscuros
         paper: { DEFAULT: "#EEECEA", 100: "#F7F6F4" },                    // fondos claros                    // fondos claros (marfil)
         fb: {
-          cyan: "#C41E36",   // carmesí vivo del escudo
+          cyan: "#D9242D",   // carmesí vivo del escudo
           green: "#D4A942",  // dorado
           purple: "#9B1626", // carmesí del escudo
           orange: "#B8922A", // dorado viejo (botón principal)

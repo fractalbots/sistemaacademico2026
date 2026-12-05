@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" href="favicon.png"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Docente — Charles Babbage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,400..600&family=Manrope:wght@400..800&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -170,6 +170,7 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
 }
 </style>
 <link rel="stylesheet" href="tema.css"/>
+<link rel="stylesheet" href="tema-web.css"/>
 </head>
 <body>
 
@@ -179,14 +180,7 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
 <!-- SIDEBAR -->
 <nav class="sidebar" id="sidebar">
   <div class="sidebar-logo">
-    <svg class="logo-icon" viewBox="0 0 36 36" fill="none">
-      <rect width="36" height="36" rx="7" fill="#0d0d0d"/>
-      <path d="M18 2 L33 8 L33 22 Q33 31 18 34 Q3 31 3 22 L3 8 Z" fill="#b8922a"/>
-      <path d="M18 4 L31 9 L31 21 Q31 29 18 32 Q5 29 5 21 L5 9 Z" fill="#0d0d0d"/>
-      <path d="M5 9 L31 20 L31 22 L5 18 Z" fill="#9b1626" opacity=".8"/>
-      <path d="M5 18 L31 20 L31 29 Q18 34 18 34 Q5 34 5 29 Z" fill="#9b1626"/>
-      <text x="11" y="18" font-family="serif" font-size="7" fill="#f0c96a" font-style="italic">CB</text>
-    </svg>
+    <img class="logo-escudo" src="logo.png" alt="" width="46" height="46" style="width:46px;height:46px;object-fit:contain;flex:none"/>
     <div class="logo-text">
       <span>Colegio Charles Babbage</span>
       <strong>Sistema Académico</strong>

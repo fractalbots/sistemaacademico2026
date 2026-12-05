@@ -18,7 +18,7 @@ export default function Cta() {
       />
       <span
         aria-hidden
-        className="absolute inset-x-0 bottom-0 top-[56%] bg-[linear-gradient(160deg,#9B1626,#C41E36)]"
+        className="absolute inset-x-0 bottom-0 top-[56%] bg-[linear-gradient(160deg,#9B1626,#D9242D)]"
         style={{ clipPath: "polygon(0 14px,100% calc(22% + 14px),100% 100%,0 100%)" }}
       />
       <div className="wrap relative z-10">

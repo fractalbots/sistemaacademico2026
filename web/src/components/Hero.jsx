@@ -131,7 +131,7 @@ export default function Hero() {
             />
             <div
               id="hero-banda"
-              className="absolute -inset-x-[10%] top-[56%] h-[80%] bg-[linear-gradient(160deg,#9B1626,#C41E36_80%)] lg:top-[44%]"
+              className="absolute -inset-x-[10%] top-[56%] h-[80%] bg-[linear-gradient(160deg,#9B1626,#D9242D_80%)] lg:top-[44%]"
               style={{ clipPath: "polygon(0 0, 100% 30%, 100% 100%, 0 100%)" }}
             />
           </div>

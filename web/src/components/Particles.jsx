@@ -6,7 +6,7 @@ import { usePointerWhenVisible } from "../lib/pointer";
  * Se genera con posiciones deterministas y se mantiene en la periferia:
  * una máscara radial vacía el centro para que NUNCA compita con el texto.
  */
-const COLORS = ["#D4A942", "#F0C96A", "#C9A84C", "#C41E36"];
+const COLORS = ["#D4A942", "#F0C96A", "#C9A84C", "#D9242D"];
 
 // PRNG con semilla fija: mismas posiciones en cada render, sin saltos.
 function rng(seed) {

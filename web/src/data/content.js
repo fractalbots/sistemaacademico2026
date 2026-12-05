@@ -7,7 +7,7 @@
 const ROJO = "#E0364F";
 const DORADO = "#D4A942";
 const ORO_CLARO = "#F0C96A";
-const GRANATE = "#C41E36";
+const GRANATE = "#D9242D";
 
 /* ═════════════════════════════════════════════════════════════
    IMPORTANTE: estos son los valores POR DEFECTO.

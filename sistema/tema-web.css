@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Tema "web del colegio" — Sistema Académico Charles Babbage (diciembre 2026)
+   Se carga DESPUÉS de tema.css y solo cambia la apariencia (no toca la lógica).
+   Mismo lenguaje que la página web: negro del escudo, banda carmesí en
+   diagonal, filete dorado, Fraunces para títulos y Manrope para el texto.
+   Para volver al aspecto anterior basta quitar el <link> a este archivo.
+   ========================================================================== */
+
+:root{
+  --granate:#141012;      /* menú lateral y encabezados fuertes: negro del escudo */
+  --granate-2:#b81d26;    /* acción principal: carmesí del escudo (AA con blanco) */
+  --granate-3:#b81d26;
+  --laton:#d4a942;        /* oro del filete */
+  --laton-tx:#7d5a12;
+  --tinta:#141012;
+  --tiza:#eeecea;
+  --linea:#dcd8d5;
+  --linea-2:#e9e6e3;
+  --gris:#5d5759;
+  --carmesi:#d9242d;
+  --oro-2:#f0c96a;
+  --f-display:'Fraunces',Georgia,serif;
+  --f-text:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --shadow2:0 30px 70px rgba(13,13,13,.28);
+}
+html{font-size-adjust:from-font}
+[style*="Cinzel"]{font-family:var(--f-display)!important;font-stretch:normal}
+
+/* Fondo del área de trabajo: papel con retícula muy fina */
+html,body{
+  background-color:var(--tiza);
+  background-image:
+    linear-gradient(rgba(20,16,18,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(20,16,18,.035) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+
+/* ── MENÚ LATERAL: negro del escudo con la banda carmesí ─────────────────── */
+.sidebar{
+  background-color:#0d0d0d;
+  background-image:
+    linear-gradient(160deg,transparent 0 84%,var(--laton) 84% 84.4%,#9b1626 84.4% 85.6%,var(--carmesi) 85.6% 100%),
+    radial-gradient(120% 60% at 0% 0%,rgba(212,169,66,.08),transparent 60%);
+  background-size:100% 100%;background-repeat:no-repeat;background-attachment:local,scroll;
+  border-right:1px solid rgba(212,169,66,.25);
+}
+.sb-logo,.sidebar-logo{padding:20px 18px 18px 22px;border-bottom:1px solid rgba(212,169,66,.18)}
+.sb-logo-text span,.logo-text span{color:var(--oro-2);font-weight:600}
+.sb-logo-text strong,.logo-text strong{font-family:var(--f-display);font-stretch:normal;font-weight:600;font-size:1.22rem;letter-spacing:-.005em}
+
+.logo-escudo{filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+
+.sb-role,.sidebar-profile,.student-profile{
+  margin:14px 14px 6px 18px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(212,169,66,.22);border-radius:14px;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.role-dot{background:var(--laton);box-shadow:0 0 0 4px rgba(212,169,66,.18)}
+.sp-avatar{color:#0d0d0d;border-color:var(--laton)}
+
+.nav-label,.nav-group-label{padding:14px 18px 4px 24px;color:rgba(240,201,106,.7);font-family:var(--f-display);font-style:italic;font-size:.82rem}
+.nav-item{margin:1px 10px;padding:9px 14px 9px 24px;border-radius:10px;color:rgba(255,255,255,.76)}
+.nav-item::before{left:9px;width:7px;height:7px;margin-top:-3.5px;border-radius:1px;transform:rotate(45deg)}
+.nav-item:hover{background:rgba(255,255,255,.06)}
+.nav-item.active{background:linear-gradient(90deg,rgba(212,169,66,.22),rgba(212,169,66,.04));color:#fff;box-shadow:inset 0 0 0 1px rgba(212,169,66,.3)}
+.nav-item.active::before{background:var(--laton);box-shadow:0 0 10px rgba(240,201,106,.8)}
+.nav-materia.active{color:var(--oro-2)}
+.sb-footer,.sidebar-footer{border-top:1px solid rgba(212,169,66,.25);background:rgba(13,13,13,.9);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.btn-logout{color:#fff}
+.btn-logout{border-radius:999px;border-color:rgba(212,169,66,.35)}
+.btn-logout:hover{background:var(--laton);color:#0d0d0d;border-color:var(--laton)}
+
+/* ── BARRA SUPERIOR: vidrio claro con el filete dorado abajo ───────────────── */
+.topbar{
+  background:rgba(247,246,244,.82);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  border-bottom:0;
+  box-shadow:0 1px 0 rgba(20,16,18,.06),inset 0 -2px 0 0 transparent;
+  background-image:linear-gradient(90deg,var(--carmesi),var(--laton) 30%,transparent 70%);
+  background-size:100% 2px;background-repeat:no-repeat;background-position:bottom left;
+  background-color:rgba(247,246,244,.86);
+}
+.page-title,.topbar-left .page-title{font-family:var(--f-display);font-stretch:normal;font-weight:600;font-size:1.45rem;letter-spacing:-.01em}
+.breadcrumb span,.topbar-left .breadcrumb span{color:var(--granate-2);font-weight:600}
+.tb-avatar,.avatar-top{background:#0d0d0d;color:var(--oro-2);box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--laton)}
+.periodo-sel,.per-sel{border-radius:999px}
+
+/* ── ÁREA PRINCIPAL ─────────────────────────────────────────────────────── */
+.section-head h2,.section-header h2{font-family:var(--f-display);font-stretch:normal;font-weight:600;font-size:1.8rem;letter-spacing:-.01em}
+.section-head,.section-header{position:relative;padding-left:18px}
+.section-head::before,.section-header::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;background:linear-gradient(var(--carmesi),var(--laton))}
+
+/* Botones en píldora, como la web */
+.btn{border-radius:999px;padding:9px 18px;font-weight:700;transition:background .2s,color .2s,box-shadow .2s,transform .2s}
+.btn-sm{padding:6px 13px}
+.btn-primary{background:#0d0d0d;color:#fff}
+.btn-primary:hover{background:var(--granate-2);box-shadow:0 10px 24px rgba(184,29,38,.28)}
+.btn-gold{background:var(--laton);color:#0d0d0d}
+.btn-gold:hover{background:var(--oro-2);box-shadow:0 10px 24px rgba(212,169,66,.3)}
+.btn-outline{border-radius:999px;background:rgba(255,255,255,.7)}
+.btn-outline:hover{border-color:#0d0d0d;background:#fff}
+.btn-danger{border-radius:999px}
+
+.search-bar{border-radius:999px;background:#fff}
+.search-bar:focus-within{border-color:var(--laton);box-shadow:0 0 0 4px rgba(212,169,66,.18)}
+.filter-sel,.accion-sel{border-radius:999px}
+
+/* Paneles: blancos, esquinas amplias, sombra suave */
+.card,.ctrl-card,.sup-card,.step{
+  border-radius:18px;border:1px solid rgba(20,16,18,.07);background:#fff;
+  box-shadow:0 1px 2px rgba(13,13,13,.04),0 14px 34px -18px rgba(13,13,13,.22);
+}
+.card-title,.ctrl-title,.sup-card-curso,.step h4,.tdc-title{font-family:var(--f-display);font-stretch:normal;font-weight:600;font-size:1.08rem}
+
+/* Cifras del tablero: tarjetas negras con la banda del escudo */
+.stats-grid,.stats-row{gap:14px;background:transparent;border:0;border-radius:0;overflow:visible}
+.stat-card{
+  position:relative;overflow:hidden;border:0;border-radius:18px;padding:20px 22px 16px;
+  background:#0d0d0d;color:#fff;
+  box-shadow:0 18px 40px -20px rgba(13,13,13,.55);
+}
+.stat-card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(125deg,transparent 0 72%,var(--laton) 72% 72.7%,#9b1626 72.7% 75%,var(--carmesi) 75% 90%,transparent 90%);
+  opacity:.45;
+}
+.stat-card>*{position:relative;z-index:1}
+.stat-card:hover{background:#141012;transform:translateY(-2px)}
+.stat-card{transition:transform .25s}
+.stat-icon{filter:none;opacity:.9}
+.stat-num{font-family:var(--f-display);font-stretch:normal;font-weight:600;font-size:2.7rem;color:#fff}
+.stat-label{color:rgba(255,255,255,.85)}
+.stat-sub{color:rgba(240,201,106,.85);border-top-color:rgba(255,255,255,.12)}
+
+/* Tablas */
+.table-wrap,.sab-wrap,.grades-table-wrap{border-radius:16px;border:1px solid rgba(20,16,18,.08);background:#fff;box-shadow:0 14px 34px -22px rgba(13,13,13,.25)}
+thead th{background:#f7f6f4;color:#3d3739;font-weight:700}
+tbody tr:hover{background:#fbf6ea}
+.av-r{background:var(--granate-2)}
+.av-g{background:var(--laton);color:#0d0d0d}
+.av-d{background:#0d0d0d}
+
+.badge,.status-open,.status-closed,.tdc-status{border-radius:999px}
+
+/* Pestañas en píldora */
+.grade-tabs,.trim-tabs{background:#fff;border:1px solid rgba(20,16,18,.08);border-radius:999px;padding:4px}
+.grade-tab,.trim-tab{border-radius:999px}
+.grade-tab.active,.trim-tab.active{background:#0d0d0d;color:#fff;box-shadow:0 6px 16px rgba(13,13,13,.2)}
+.curso-btn{border-radius:999px}
+.curso-btn.active{background:#0d0d0d;border-color:#0d0d0d;color:var(--oro-2)}
+
+/* Formularios */
+.form-input{border-radius:12px}
+.form-input:focus,.grade-input:focus{border-color:var(--laton);box-shadow:0 0 0 4px rgba(212,169,66,.2)}
+.grade-input{border-radius:8px}
+:focus-visible{outline-color:var(--laton)}
+
+/* Ventanas */
+.modal{border-radius:22px;box-shadow:var(--shadow2)}
+.modal-head h3{font-family:var(--f-display);font-stretch:normal;font-weight:600}
+.modal-overlay,.sidebar-overlay{background:rgba(13,13,13,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+
+/* Sábana anual */
+html body table.sabana thead tr.mat-grp th,html body table.sabana thead .col-est{background:#0d0d0d;border-color:#2a2224;font-family:var(--f-display);font-stretch:normal}
+html body table.sabana tbody tr:hover td,html body table.sabana tbody tr:hover .col-est{background:#fbf6ea}
+
+@media (prefers-reduced-motion:reduce){
+  .stat-card,.btn,.nav-item{transition:none!important}
+  .stat-card:hover{transform:none}
+}
