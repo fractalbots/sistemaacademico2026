@@ -1,0 +1,5 @@
+VIDEO DE PORTADA (opcional)
+  portada.mp4   Video que se reproduce dentro de la ventana que se abre al bajar.
+                Si no existe, se muestra la foto imagenes/portada.jpg.
+Recomendado: 8 a 15 segundos, SIN audio, menos de 3 MB, horizontal.
+Comprimir con:  ffmpeg -i original.mp4 -vf scale=1280:-2 -crf 30 -an -movflags +faststart portada.mp4

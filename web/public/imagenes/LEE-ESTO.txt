@@ -1,0 +1,23 @@
+IMÁGENES DE LA WEB DEL COLEGIO
+Para cambiar una imagen, guarda tu foto con EXACTAMENTE el mismo nombre
+en esta carpeta (reemplaza la anterior). No hay que tocar código.
+
+  logo.png            ESCUDO del colegio (PNG con fondo transparente, vertical,
+                      ~800×960). Aparece en la barra, la portada (grande, con
+                      parallax) y la pantalla de carga. Mientras no exista, se usa
+                      escudo.svg (escudo dibujado negro, carmesí y dorado).
+  portada.jpg         Foto grande de la portada (1920×1080). También es la imagen
+                      que se ve al compartir el enlace en WhatsApp/Facebook.
+  instalaciones.jpg   Foto ancha de "Nuestras instalaciones" (1920×1100).
+  mision.jpg          Foto vertical de "Misión y visión" (1200×1500).
+
+  video/portada.mp4   (opcional) video de portada
+  galeria/            6 fotos del carrusel  (img1.jpg … img6.jpg)
+  servicios/          fondos de las tarjetas de Servicios
+  noticias/           fotos de las tarjetas de Noticias
+
+Antes de subir, reduce las fotos a menos de 400 KB (por ejemplo con
+https://squoosh.app). Fotos muy pesadas hacen lenta la página.
+
+Todo esto también se puede subir desde el Sistema Académico:
+Administrador → 🌐 Página web.

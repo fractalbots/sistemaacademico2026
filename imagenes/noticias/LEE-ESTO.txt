@@ -1,0 +1,5 @@
+FOTOS DE LAS TARJETAS DE "NOTICIAS"  (16:10, mínimo 1200 px de ancho)
+  abanderados.jpg    Abanderados 2020-2021
+  matriculas.jpg     Matrículas abiertas
+"Casa Abierta" y "Conoce el colegio" usan la miniatura de su video de YouTube.
+Para agregar o cambiar noticias: src/data/content.js → PROYECTOS.

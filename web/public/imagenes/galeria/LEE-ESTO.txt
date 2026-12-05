@@ -1,0 +1,10 @@
+CARRUSEL DE FOTOS (debajo de la portada)
+  img1.jpg  Vida estudiantil
+  img2.jpg  Ciencia en el aula
+  img3.jpg  Robótica
+  img4.jpg  Actos cívicos
+  img5.jpg  Casa abierta
+  img6.jpg  Deporte y formación
+Proporción 4:3, mínimo 1000 px de ancho.
+Los títulos se cambian en src/data/content.js → GALERIA.
+Para agregar una séptima foto: img7.jpg + una línea más en GALERIA.

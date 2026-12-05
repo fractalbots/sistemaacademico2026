@@ -1,0 +1,10 @@
+FONDOS DE LAS TARJETAS DE "SERVICIOS" (se ven translúcidos detrás del texto)
+  admisiones.jpg     Inscripciones abiertas (tarjeta grande)
+  bachillerato.jpg   Bachillerato General Unificado
+  matriculas.jpg     Matrículas en línea
+  biblioteca.jpg     Biblioteca virtual
+  dece.jpg           Consejería estudiantil
+  steam.jpg          Ciencia y robótica
+  disciplina.jpg     Valores y disciplina
+  aula-virtual.jpg   Aprendizaje en línea
+Mínimo 900 px de ancho. Si falta una, la tarjeta usa un degradado de color.

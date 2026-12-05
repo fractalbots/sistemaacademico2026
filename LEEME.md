@@ -146,3 +146,10 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - **Menú lateral**: tiene una fila de perforaciones como las tarjetas que usaba Charles Babbage; la opción abierta queda marcada con un punto dorado.
 
 **Para volver al diseño anterior:** borra la línea de `tema.css` de cada página (el login anterior está en el respaldo).
+
+## Página web del colegio (diciembre 2026)
+
+- La raíz del sitio (`/`) ahora es la **página web pública** del colegio (ya compilada: `index.html`, `assets/`, `imagenes/`, `config.js`).
+- El **sistema académico** vive en `/sistema/` (`/sistema/login.html`). Las direcciones viejas (`/login.html`, `/admin.html`, etc.) redirigen solas a `/sistema/…` (ver `vercel.json`).
+- El código fuente de la web está en `web/` (React + Vite). Para cambiar el diseño: `cd web && npm install && npm run build` y copiar el contenido de `web/dist` a la raíz. Los textos e imágenes se editan desde el panel *Página web* del sistema, sin compilar nada.
+- En Supabase → Authentication → URL Configuration agrega `https://TU-DOMINIO/sistema/login.html` en *Redirect URLs*.
