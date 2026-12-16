@@ -642,8 +642,8 @@
       '<label>Repite la contraseña</label><input type="password" id="cbc-c2" minlength="8" autocomplete="new-password">' +
       '<button class="cbp" id="cbc-bclave">Cambiar contraseña</button><div class="cbm" id="cbc-mclave"></div>' +
       (op.forzado ? '' :
-        '<h4>Correo</h4><p class="nota">' + (op.esEstudiante ? 'Tu correo personal, para que el colegio pueda contactarte. Sigues entrando con tu cédula.' :
-          'Con este correo entras al sistema y recibes el enlace si olvidas tu contraseña.') + '</p>' +
+        '<h4>' + (op.esEstudiante ? 'Correo del representante' : 'Correo') + '</h4><p class="nota">' + (op.esEstudiante ? 'Tu correo o el de tu representante. Si olvidas la contraseña, el enlace para crear una nueva llega aquí. Sigues entrando con tu cédula.' :
+          'Si olvidas tu contraseña, el enlace para crear una nueva llega a este correo. Sigues entrando con tu cédula.') + '</p>' +
         '<input type="email" id="cbc-correo" value="' + E(p.correo || (ses.user.email && ses.user.email.indexOf('@charlesbabbage.edu.ec') < 0 ? ses.user.email : '')) + '" placeholder="tucorreo@gmail.com">' +
         '<button class="cbp" id="cbc-bcorreo">Guardar correo</button><div class="cbm" id="cbc-mcorreo"></div>' +
         '<h4>Datos de contacto</h4>' +
@@ -678,7 +678,7 @@
       b.disabled = false;
       var err = r.error ? r.error.message : (r.data && r.data.error);
       if (err) return msg('cbc-mcorreo', 'No se guardó: ' + E(err));
-      msg('cbc-mcorreo', r.data && r.data.acceso_con_correo ? '✅ Guardado. Desde ahora entras con <b>' + E(em) + '</b>.' : '✅ Correo guardado.', true);
+      msg('cbc-mcorreo', '✅ Correo guardado. Si olvidas la contraseña, pulsa “¿Olvidaste tu contraseña?” en el ingreso y el enlace llegará a <b>' + E(em) + '</b>.', true);
     };
     document.getElementById('cbc-bdatos').onclick = async function () {
       var b = this; b.disabled = true;

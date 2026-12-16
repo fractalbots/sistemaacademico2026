@@ -386,7 +386,7 @@ function setRole(role, btn) {
     label.textContent         = 'Usuario / Cédula';
     usernameInput.placeholder = 'Ingresa tu número de cédula';
     icon.textContent          = '🪪';
-    hint.innerHTML            = '💡 Estudiantes: ingresa tu <span>número de cédula</span> como usuario';
+    hint.innerHTML            = '💡 Estudiantes: ingresa tu <span>número de cédula</span> y tu contraseña';
     hint.style.display        = 'flex';
   } else if (role === 'tesorero') {
     label.textContent         = 'Cédula';
@@ -395,14 +395,14 @@ function setRole(role, btn) {
     hint.innerHTML            = '💡 Tesorería: escriba su <span>número de cédula</span>';
     hint.style.display        = 'flex';
   } else if (role === 'profesor') {
-    label.textContent         = 'Correo Electrónico';
-    usernameInput.placeholder = 'tu.correo@gmail.com';
-    icon.textContent          = '📧';
-    hint.innerHTML            = '💡 Profesores: usa tu <span>correo registrado o tu cédula</span>';
+    label.textContent         = 'Cédula';
+    usernameInput.placeholder = 'Ingresa tu número de cédula';
+    icon.textContent          = '🪪';
+    hint.innerHTML            = '💡 Profesores: ingresa tu <span>número de cédula</span> y tu contraseña';
     hint.style.display        = 'flex';
   } else {
-    label.textContent         = 'Correo Electrónico';
-    usernameInput.placeholder = 'administrador@charlesbabbage.com';
+    label.textContent         = 'Correo o cédula';
+    usernameInput.placeholder = 'correo del administrador';
     icon.textContent          = '📧';
     hint.style.display        = 'none';
   }
@@ -428,7 +428,7 @@ function mostrarCambioClave(destino, perfil, esEstudiante, texto){
   if (texto) document.getElementById('clave-hint').innerHTML = texto;
   document.getElementById('clave-correo').value = (perfil && perfil.correo) || '';
   document.querySelector('#grupo-correo .form-label').textContent =
-    esEstudiante ? 'Tu correo personal (opcional)' : 'Tu correo (para recuperar la contraseña)';
+    esEstudiante ? 'Correo del representante (opcional, para recuperar la contraseña)' : 'Tu correo (para recuperar la contraseña)';
   document.getElementById('clave1').focus();
 }
 async function guardarNuevaClave(e){
@@ -468,14 +468,20 @@ async function destinoPorRol(){
 async function olvideClave(){
   hideError();
   const u = document.getElementById('username').value.trim();
-  if (!u.includes('@')) {
-    showError('Escribe arriba el <b>correo</b> con el que ingresas y vuelve a pulsar “¿Olvidaste tu contraseña?”. ' +
-      'Si eres estudiante y entras con tu cédula, pide a secretaría que restablezca tu contraseña.');
+  if (!u) {
+    showError('Escribe arriba tu <b>número de cédula</b> y vuelve a pulsar “¿Olvidaste tu contraseña?”.');
+    document.getElementById('username').focus();
     return;
   }
-  const { error } = await sb.auth.resetPasswordForEmail(u, { redirectTo: location.origin + location.pathname });
-  if (error) { showError('No se pudo enviar el correo: ' + CB.esc(error.message)); return; }
-  showError('📧 Te enviamos un correo a <b>' + CB.esc(u) + '</b>. Abre el enlace <b>desde este mismo dispositivo</b> y aquí podrás crear tu nueva contraseña. Revisa también la carpeta de spam.');
+  const r = await sb.functions.invoke('recuperar-clave', { body: { usuario: u, redirect: location.origin + location.pathname } });
+  const d = r.data || {};
+  if (r.error || d.error) { showError(CB.esc(d.error || 'No se pudo enviar el correo. Intenta otra vez en unos minutos.')); return; }
+  if (d.sin_correo) {
+    showError('Esta cuenta no tiene un correo registrado. Pide a secretaría que restablezca tu contraseña (vuelve a ser tu cédula). ' +
+      'Después, en <b>Mi cuenta</b>, registra tu correo' + (currentRole === 'estudiante' ? ' o el de tu representante' : '') + ' para la próxima vez.');
+    return;
+  }
+  showError('📧 Te enviamos un enlace a <b>' + CB.esc(d.enviado_a) + '</b>. Ábrelo <b>desde este mismo dispositivo</b> y aquí podrás crear tu nueva contraseña. Revisa también la carpeta de spam.');
 }
 // Al abrir el enlace del correo de recuperación, Supabase inicia sesión y avisa con PASSWORD_RECOVERY
 sb.auth.onAuthStateChange(function(evento){
@@ -498,23 +504,27 @@ async function handleLogin(e) {
   btn.disabled     = true;
 
   try {
-    // Determinar email según rol
-    let email;
-    if (currentRole === 'estudiante') {
-      // El email del estudiante es cedula@charlesbabbage.edu.ec
-      email = rawUser + '@charlesbabbage.edu.ec';
+    // Con cédula: la función "ingresar" busca la cuenta (aunque tenga correo registrado).
+    // Con correo: se entra directo.
+    let authData;
+    if (rawUser.includes('@')) {
+      const r = await sb.auth.signInWithPassword({ email: rawUser, password });
+      if (r.error) { showError('Usuario o contraseña incorrectos. Verifica tus datos.'); return; }
+      authData = r.data;
     } else {
-      // Los docentes creados desde el panel tienen correo cedula@charlesbabbage.edu.ec:
-      // si escriben solo la cédula, completamos el correo.
-      email = rawUser.includes('@') ? rawUser : rawUser + '@charlesbabbage.edu.ec';
-    }
-
-    // Autenticar con Supabase
-    const { data: authData, error: authError } = await sb.auth.signInWithPassword({ email, password });
-
-    if (authError) {
-      showError('Usuario o contraseña incorrectos. Verifica tus datos.');
-      return;
+      // Primero directo (cuentas sin correo registrado); si no, la función busca la cuenta por cédula.
+      const d1 = await sb.auth.signInWithPassword({ email: rawUser + '@charlesbabbage.edu.ec', password });
+      if (!d1.error) { authData = d1.data; }
+      else {
+      const r = await sb.functions.invoke('ingresar', { body: { usuario: rawUser, password } });
+      if (r.error || !r.data || !r.data.access_token) {
+        showError(/^\d+$/.test(rawUser) ? 'Cédula o contraseña incorrectas. Verifica tus datos.' : 'Escribe tu número de cédula (solo números).');
+        return;
+      }
+      const s2 = await sb.auth.setSession({ access_token: r.data.access_token, refresh_token: r.data.refresh_token });
+      if (s2.error || !s2.data.user) { showError('No se pudo abrir la sesión. Intenta nuevamente.'); return; }
+      authData = s2.data;
+      }
     }
 
     // Verificar roles del usuario

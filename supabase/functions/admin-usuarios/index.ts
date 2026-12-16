@@ -45,12 +45,16 @@ Deno.serve(async (req) => {
     if (b.accion === "cambiar_correo") {
       const email = String(b.email || "").trim().toLowerCase();
       if (!emailValido(email)) return json({ error: "Correo no válido" }, 400);
-      const { data: roles } = await sb.from("user_roles").select("rol").eq("user_id", uid);
-      const esEst = (roles || []).some((r: { rol: string }) => r.rol === "estudiante");
-      if (!esEst) {
-        const { error } = await sb.auth.admin.updateUserById(uid, { email, email_confirm: true });
-        if (error) return json({ error: error.message }, 400);
+      const { data: pc } = await sb.from("profiles").select("cedula").eq("id", uid).maybeSingle();
+      const [l, d] = email.split("@");
+      let destino: string | null = null;
+      for (const c of [email, l + "+" + ((pc && pc.cedula) || "x") + "@" + d]) {
+        const { data } = await sb.rpc("cb_uid_por_email", { p_email: c });
+        if (!data || data === uid) { destino = c; break; }
       }
+      if (!destino) return json({ error: "Ese correo ya lo usa otra cuenta" }, 400);
+      const { error } = await sb.auth.admin.updateUserById(uid, { email: destino, email_confirm: true });
+      if (error) return json({ error: error.message }, 400);
       await sb.from("profiles").update({ correo: email }).eq("id", uid);
       return json({ ok: true });
     }

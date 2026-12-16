@@ -209,3 +209,13 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - El representante la ve arriba en el Inicio del portal del estudiante (en rojo si es urgente) y pulsa **Confirmo que asistiré** o **No puedo, pedir otra fecha** (puede escribir cuándo puede).
 - El docente ve la respuesta en "Mis reuniones" y la marca como realizada o la cancela.
 - El admin ve todas las reuniones en **Actas y reuniones**.
+
+
+## Ingreso con cédula y recuperación por correo (diciembre 2026)
+- **Todos entran con su cédula y su contraseña**: estudiantes, docentes y tesorero. El admin puede usar su correo o su cédula.
+- Antes, un docente que registraba su correo ya no podía entrar con la cédula. Ahora la función `ingresar` busca la cuenta por la cédula aunque tenga correo.
+- **Mi cuenta → Correo**: el docente pone su correo; el estudiante pone el suyo o el del **representante** (opcional). Ese correo recibe el enlace de "¿Olvidaste tu contraseña?".
+- **¿Olvidaste tu contraseña?**: se escribe la cédula y se pulsa el enlace. La función `recuperar-clave` envía el correo y muestra a qué dirección (tapada, ej. `ju******@gmail.com`). Si la cuenta no tiene correo, indica que pida a secretaría el 🔑.
+- Hermanos con el mismo correo de representante: el sistema usa `correo+cedula@...`, que llega al mismo buzón.
+- Base de datos: `supabase/07_ingreso_cedula.sql`. Funciones nuevas: `ingresar`, `recuperar-clave` (públicas); actualizadas: `mi-cuenta`, `admin-usuarios`.
+- ⚠️ Para que los correos lleguen a cualquier dirección hay que configurar un SMTP propio en Supabase → Authentication → Emails → SMTP (por ejemplo Gmail con contraseña de aplicación, o Resend). Sin SMTP propio, Supabase solo envía a los miembros del equipo del proyecto.
