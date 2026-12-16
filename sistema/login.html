@@ -112,7 +112,7 @@ body::after{
 .login-title p{font-size:.92rem;color:var(--gris);margin-top:8px}
 
 .role-selector{display:flex;gap:4px;padding:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:999px;margin-bottom:16px}
-.role-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;border-radius:999px;background:transparent;font-family:var(--f-text);font-size:.86rem;font-weight:600;color:var(--gris);cursor:pointer;transition:background .2s,color .2s}
+.role-btn{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;border-radius:999px;background:transparent;font-family:var(--f-text);font-size:.86rem;font-weight:600;color:var(--gris);cursor:pointer;transition:background .2s,color .2s}
 .role-btn .r-icon{font-size:.9rem;filter:grayscale(1);opacity:.55}
 .role-btn:hover{color:#fff}
 .role-btn.active{background:var(--oro);color:var(--ink);box-shadow:0 6px 18px rgba(212,169,66,.28)}
@@ -173,7 +173,7 @@ body::after{
 }
 @media (max-width:480px){
   .school-title h1{font-size:2rem}
-  .role-btn{font-size:.8rem;padding:9px 4px}
+  .role-btn{font-size:.76rem;padding:8px 2px;flex-direction:column;gap:2px;border-radius:14px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .user-hint[style*="flex"]{display:block!important}
@@ -272,6 +272,9 @@ body::after{
         </button>
         <button class="role-btn" onclick="setRole('profesor',this)" id="r-prof">
           <span class="r-icon">📚</span>Profesor
+        </button>
+        <button class="role-btn" onclick="setRole('tesorero',this)" id="r-tes">
+          <span class="r-icon">💰</span>Tesorero
         </button>
         <button class="role-btn" onclick="setRole('admin',this)" id="r-admin">
           <span class="r-icon">⚙️</span>Admin
@@ -455,6 +458,12 @@ function setRole(role, btn) {
     icon.textContent          = '🪪';
     hint.innerHTML            = '💡 Estudiantes: ingresa tu <span>número de cédula</span> como usuario';
     hint.style.display        = 'flex';
+  } else if (role === 'tesorero') {
+    label.textContent         = 'Cédula';
+    usernameInput.placeholder = 'Escriba su número de cédula';
+    icon.textContent          = '🪪';
+    hint.innerHTML            = '💡 Tesorería: escriba su <span>número de cédula</span>';
+    hint.style.display        = 'flex';
   } else if (role === 'profesor') {
     label.textContent         = 'Correo Electrónico';
     usernameInput.placeholder = 'tu.correo@gmail.com';
@@ -524,7 +533,7 @@ async function destinoPorRol(){
   if (!session) return null;
   const { data: roles } = await sb.from('user_roles').select('rol').eq('user_id', session.user.id);
   const r = (roles || []).map(x => x.rol);
-  return r.includes('admin') ? 'admin.html' : r.includes('docente') ? 'docente.html' : r.includes('estudiante') ? 'estudiante.html' : null;
+  return r.includes('admin') ? 'admin.html' : r.includes('docente') ? 'docente.html' : r.includes('tesorero') ? 'tesorero.html' : r.includes('estudiante') ? 'estudiante.html' : null;
 }
 async function olvideClave(){
   hideError();
@@ -596,6 +605,7 @@ async function handleLogin(e) {
     let destino = null;
     if (rolList.includes('admin')) destino = 'admin.html';
     else if (rolList.includes('docente')) destino = 'docente.html';
+    else if (rolList.includes('tesorero')) destino = 'tesorero.html';
     else if (rolList.includes('estudiante')) {
       const { data: est } = await sb.from('estudiantes').select('activo,estado').eq('user_id', authData.user.id).maybeSingle();
       if (!est || est.activo === false) {

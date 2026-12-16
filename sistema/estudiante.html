@@ -10,7 +10,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="comun.js"></script>
+<script src="padres.js"></script>
 <script src="fase2.js"></script>
 <style>
 .sp-avatar img,.avatar-top img{width:100%;height:100%;border-radius:50%;object-fit:cover}
@@ -462,7 +464,22 @@ async function cargarPerfil(userId){
   }).join('');
 
   await cargarCalificaciones();
+  avisosRepresentante();
   CB.exigirCambioClave(sb, true);
+}
+// Avisos para el representante: pagos pendientes y acta de compromiso (nota < 7)
+async function avisosRepresentante(){
+  if(!window.PADRES || periodoSel !== CB.periodo()) return;
+  var rr = await sb.from('estudiantes').select('representante').eq('id', estudianteId).maybeSingle();
+  try{
+    await PADRES.iniciar(sb, {
+      estudianteId: estudianteId, periodo: CB.periodo(), curso: cursoNombreActual,
+      nombre: perfilActual ? ((perfilActual.apellidos||'')+' '+(perfilActual.nombres||'')).trim().toUpperCase() : '',
+      cedula: perfilActual ? perfilActual.cedula : '',
+      representante: rr.data ? (rr.data.representante||'') : '',
+      materias: materiasData.map(function(md){ return {nombre: md.materia.nombre, t: md.t || []}; })
+    });
+  }catch(e){ console.error('avisos', e); }
 }
 function cambiarPeriodo(p){ periodoSel = p; cargarCalificaciones(); }
 

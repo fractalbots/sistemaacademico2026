@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tesorería — Charles Babbage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="comun.js"></script>
+<style>
+/* Panel de tesorería pensado para una persona mayor:
+   letras grandes, botones enormes, pocos pasos, colores claros. */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --granate:#64101f;--granate-2:#8f1a2e;--laton:#c49a3a;
+  --tinta:#1f1a1d;--tiza:#f1f2f0;--hoja:#fff;--linea:#cfd4d1;--gris:#4f5554;
+  --verde:#1d7a43;--verde-claro:#e3f4e9;--rojo:#b3261e;--rojo-claro:#fdecea;
+  --f-display:'Fraunces',Georgia,serif;
+  --f-text:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+html{font-size:20px}
+body{font-family:var(--f-text);background:var(--tiza);color:var(--tinta);line-height:1.35;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--laton);outline-offset:3px}
+
+header{background:var(--granate);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+header .t{flex:1;min-width:200px}
+header h1{font-family:var(--f-display);font-size:1.35rem;font-weight:700;line-height:1.1}
+header p{font-size:.9rem;opacity:.85}
+.btn-salir{background:#fff;color:var(--granate);border:0;border-radius:12px;font-size:1rem;font-weight:700;padding:12px 20px}
+
+main{max-width:980px;margin:0 auto;padding:22px 16px 80px}
+.paso{background:var(--hoja);border:2px solid var(--linea);border-radius:18px;padding:20px;margin-bottom:18px}
+.paso h2{font-family:var(--f-display);font-size:1.3rem;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.num{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--granate);color:#fff;font-size:1.2rem;flex:none}
+
+.botones{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.op{background:var(--hoja);border:3px solid var(--linea);border-radius:14px;font-size:1.15rem;font-weight:700;padding:18px 10px;color:var(--tinta);min-height:72px}
+.op:hover{border-color:var(--granate-2)}
+.op.activo{background:var(--granate);border-color:var(--granate);color:#fff}
+
+.resumen{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.caja{flex:1;min-width:160px;border-radius:14px;padding:14px 16px;font-size:1.05rem;font-weight:700}
+.caja b{display:block;font-family:var(--f-display);font-size:2.2rem;line-height:1}
+.caja.ok{background:var(--verde-claro);color:var(--verde)}
+.caja.no{background:var(--rojo-claro);color:var(--rojo)}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.filtros button{background:var(--hoja);border:2px solid var(--linea);border-radius:12px;padding:12px 16px;font-size:1rem;font-weight:700;color:var(--tinta)}
+.filtros button.activo{border-color:var(--tinta);background:var(--tinta);color:#fff}
+
+.lista{list-style:none;display:flex;flex-direction:column;gap:10px}
+.alumno{display:flex;align-items:center;gap:14px;border:2px solid var(--linea);border-radius:14px;padding:12px 14px;background:var(--hoja)}
+.alumno.pago{border-color:#9fd3b3;background:#f6fcf8}
+.alumno .n{width:38px;text-align:center;color:var(--gris);font-weight:700;flex:none}
+.alumno .nom{flex:1;font-size:1.1rem;font-weight:700;min-width:0}
+.alumno .nom small{display:block;font-weight:400;color:var(--gris);font-size:.85rem}
+.marcar{flex:none;width:250px;border:0;border-radius:14px;font-size:1.15rem;font-weight:800;padding:18px 10px;color:#fff}
+.marcar.si{background:var(--verde)}
+.marcar.no{background:var(--rojo)}
+.marcar:disabled{opacity:.6}
+
+.acciones{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.acciones button{background:var(--hoja);border:2px solid var(--tinta);border-radius:12px;padding:14px 18px;font-size:1rem;font-weight:700;color:var(--tinta)}
+
+.aviso{padding:16px;border-radius:12px;font-size:1.05rem;margin-bottom:14px}
+.aviso.err{background:var(--rojo-claro);color:var(--rojo)}
+.aviso.info{background:#eef3f8;color:#1f4b75}
+.vacio{text-align:center;color:var(--gris);padding:26px;font-size:1.1rem}
+.ayuda{font-size:.95rem;color:var(--gris);margin-top:-6px;margin-bottom:12px}
+
+/* Ventana para confirmar */
+.velo{position:fixed;inset:0;background:rgba(20,16,18,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.velo.abierto{display:flex}
+.dialogo{background:#fff;border-radius:18px;padding:24px;max-width:520px;width:100%;text-align:center}
+.dialogo p{font-size:1.2rem;margin-bottom:20px}
+.dialogo .fila{display:flex;gap:12px}
+.dialogo button{flex:1;border:0;border-radius:14px;padding:18px;font-size:1.1rem;font-weight:800}
+.dialogo .b-si{background:var(--rojo);color:#fff}
+.dialogo .b-no{background:#e7e9e8;color:var(--tinta)}
+
+/* Resumen de todo el año */
+.tabla-wrap{overflow-x:auto}
+table.anio{border-collapse:collapse;width:100%;font-size:.85rem;background:#fff}
+table.anio th,table.anio td{border:1px solid var(--linea);padding:7px 6px;text-align:center}
+table.anio th{background:#f3f4f3}
+table.anio td.nom{text-align:left;font-weight:700;white-space:nowrap}
+table.anio td.s{color:var(--verde);font-weight:800}
+table.anio td.x{color:var(--rojo);font-weight:800;background:#fff6f5}
+
+#toast{position:fixed;left:50%;max-width:92vw;text-align:center;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:14px 22px;border-radius:12px;font-size:1.05rem;font-weight:700;display:none;z-index:60}
+
+@media (max-width:640px){
+  html{font-size:18px}
+  .alumno{flex-wrap:wrap}
+  .marcar{width:100%}
+  .botones{grid-template-columns:1fr 1fr}
+  .op{font-size:1rem;padding:14px 6px}
+}
+@media print{
+  header,.no-imprimir,.filtros,.acciones,.marcar,#toast{display:none!important}
+  html{font-size:12px} body{background:#fff}
+  .paso{border:0;padding:0}
+  .alumno{border:1px solid #999;padding:4px 8px;break-inside:avoid}
+  .imprimir-estado{display:inline!important}
+}
+.imprimir-estado{display:none;font-weight:800}
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" src="logo.png" alt=""/>
+  <div class="t">
+    <h1>Tesorería · Pagos</h1>
+    <p id="saludo">Cargando…</p>
+  </div>
+  <button class="btn-salir" onclick="salir()">Salir 🚪</button>
+</header>
+
+<main>
+  <div id="error"></div>
+
+  <section class="paso no-imprimir">
+    <h2><span class="num">1</span> ¿Qué mes está cobrando?</h2>
+    <div class="botones" id="meses"></div>
+  </section>
+
+  <section class="paso no-imprimir">
+    <h2><span class="num">2</span> ¿De qué curso?</h2>
+    <div class="botones" id="cursos"><div class="vacio">Cargando cursos…</div></div>
+  </section>
+
+  <section class="paso" id="paso3" style="display:none">
+    <h2><span class="num no-imprimir">3</span> <span id="titulo3"></span></h2>
+    <p class="ayuda no-imprimir">Toque el botón rojo cuando el alumno pague. Se guarda solo.</p>
+    <div class="resumen">
+      <div class="caja ok"><b id="n-ok">0</b>Ya pagaron</div>
+      <div class="caja no"><b id="n-no">0</b>Faltan por pagar</div>
+    </div>
+    <div class="filtros">
+      <button class="activo" data-f="todos" onclick="filtrar('todos',this)">Ver todos</button>
+      <button data-f="no" onclick="filtrar('no',this)">Solo los que faltan</button>
+      <button data-f="si" onclick="filtrar('si',this)">Solo los que pagaron</button>
+    </div>
+    <ul class="lista" id="lista"></ul>
+    <div class="acciones">
+      <button onclick="window.print()">🖨️ Imprimir esta lista</button>
+      <button onclick="verAnio()">📋 Ver todo el año de este curso</button>
+    </div>
+  </section>
+
+  <section class="paso" id="paso-anio" style="display:none">
+    <h2 id="titulo-anio"></h2>
+    <p class="ayuda">✔ = pagó · ✘ = no ha pagado</p>
+    <div class="tabla-wrap" id="tabla-anio"></div>
+    <div class="acciones">
+      <button onclick="window.print()">🖨️ Imprimir</button>
+      <button onclick="cerrarAnio()">⬅ Volver</button>
+    </div>
+  </section>
+
+  <p class="no-imprimir" style="text-align:center;margin-top:26px">
+    <button class="op" style="min-height:0;padding:12px 18px;font-size:.95rem" onclick="CB.abrirMiCuenta(sb,{esEstudiante:false})">🔑 Cambiar mi contraseña</button>
+  </p>
+</main>
+
+<div class="velo" id="velo" role="dialog" aria-modal="true">
+  <div class="dialogo">
+    <p id="velo-txt"></p>
+    <div class="fila">
+      <button class="b-no" onclick="cerrarVelo(false)">No, dejar así</button>
+      <button class="b-si" onclick="cerrarVelo(true)">Sí, quitar el pago</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const SUPA_URL = 'https://lesomndhkrihswsxmbom.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxlc29tbmRoa3JpaHN3c3htYm9tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzOTI5ODYsImV4cCI6MjA4ODk2ODk4Nn0.VDE12Q-sl_y5_l4_vYvC0Qxgom_p2U6Ywd6SpH2mfXk';
+const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+
+// Meses del año lectivo (Sierra): matrícula + septiembre a junio
+const MESES = [
+  {n:0,t:'Matrícula'},{n:9,t:'Septiembre'},{n:10,t:'Octubre'},{n:11,t:'Noviembre'},{n:12,t:'Diciembre'},
+  {n:1,t:'Enero'},{n:2,t:'Febrero'},{n:3,t:'Marzo'},{n:4,t:'Abril'},{n:5,t:'Mayo'},{n:6,t:'Junio'}
+];
+let periodo = '2025-2026';
+let mesSel = null, cursoSel = null, alumnos = [], filtro = 'todos';
+const $ = id => document.getElementById(id);
+const nomMes = n => (MESES.find(m => m.n === n) || {t:'Mes ' + n}).t;
+
+function toast(t){ const x=$('toast'); x.textContent=t; x.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>x.style.display='none',2200); }
+function error(t){ $('error').innerHTML = t ? '<div class="aviso err">'+CB.esc(t)+'</div>' : ''; }
+
+(async function(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session){ location.href='login.html'; return; }
+  const {data:roles} = await sb.from('user_roles').select('rol').eq('user_id',session.user.id);
+  const r = (roles||[]).map(x=>x.rol);
+  if(!r.includes('tesorero') && !r.includes('admin')){ location.href='login.html'; return; }
+  const cfg = await CB.cargarConfig(sb);
+  periodo = CB.periodo();
+  if(cfg.sello_url) $('logo').src = cfg.sello_url;
+  const {data:p} = await sb.from('profiles').select('nombres,apellidos').eq('id',session.user.id).maybeSingle();
+  $('saludo').textContent = 'Hola, ' + (p ? (p.nombres||'').split(' ')[0] : '') + ' · Año lectivo ' + periodo;
+
+  // Mes actual preseleccionado (julio/agosto → matrícula)
+  const m = new Date().getMonth()+1;
+  mesSel = MESES.some(x=>x.n===m) ? m : 0;
+  pintarMeses();
+  await cargarCursos();
+  CB.exigirCambioClave && CB.exigirCambioClave(sb, false);
+})();
+
+function pintarMeses(){
+  $('meses').innerHTML = MESES.map(m =>
+    '<button class="op'+(m.n===mesSel?' activo':'')+'" aria-pressed="'+(m.n===mesSel)+'" onclick="elegirMes('+m.n+')">'+m.t+'</button>').join('');
+}
+function elegirMes(n){ mesSel = n; pintarMeses(); if(cursoSel) cargarLista(); }
+
+async function cargarCursos(){
+  const {data, error:e} = await sb.rpc('cb_tesoreria_cursos');
+  if(e){ error('No se pudieron cargar los cursos. Avise al administrador. ('+e.message+')'); $('cursos').innerHTML=''; return; }
+  if(!data || !data.length){ $('cursos').innerHTML='<div class="vacio">No hay cursos.</div>'; return; }
+  window._cursos = data;
+  pintarCursos();
+}
+function pintarCursos(){
+  $('cursos').innerHTML = window._cursos.map(c =>
+    '<button class="op'+(cursoSel&&cursoSel.id===c.id?' activo':'')+'" onclick="elegirCurso('+c.id+')">'+CB.esc(c.nombre)+'</button>').join('');
+}
+function elegirCurso(id){
+  cursoSel = window._cursos.find(c=>c.id===id);
+  pintarCursos(); cerrarAnio(true); cargarLista();
+}
+
+async function traer(){
+  const {data, error:e} = await sb.rpc('cb_tesoreria_lista', {p_curso: cursoSel.id, p_periodo: periodo});
+  if(e) throw e;
+  return (data||[]).map(a => Object.assign(a, {meses: a.meses||[]}));
+}
+
+async function cargarLista(){
+  error('');
+  $('paso3').style.display='block';
+  $('titulo3').textContent = cursoSel.nombre + ' — ' + nomMes(mesSel);
+  $('lista').innerHTML = '<li class="vacio">Cargando alumnos…</li>';
+  try { alumnos = await traer(); }
+  catch(e){ $('lista').innerHTML=''; error('No se pudo cargar la lista. ('+(e.message||e)+')'); return; }
+  pintarLista();
+  $('paso3').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function pintarLista(){
+  const pagado = a => a.meses.includes(mesSel);
+  const ok = alumnos.filter(pagado).length;
+  $('n-ok').textContent = ok; $('n-no').textContent = alumnos.length - ok;
+  const vis = alumnos.filter(a => filtro==='todos' || (filtro==='si') === pagado(a));
+  if(!alumnos.length){ $('lista').innerHTML='<li class="vacio">Este curso no tiene alumnos.</li>'; return; }
+  if(!vis.length){ $('lista').innerHTML='<li class="vacio">'+(filtro==='no'?'🎉 Todos pagaron.':'Nadie todavía.')+'</li>'; return; }
+  $('lista').innerHTML = vis.map(a => {
+    const i = alumnos.indexOf(a)+1, p = pagado(a);
+    return '<li class="alumno'+(p?' pago':'')+'">'+
+      '<span class="n">'+i+'</span>'+
+      '<span class="nom">'+CB.esc((a.apellidos+' '+a.nombres).trim())+
+        '<small>'+(p?'Pagó '+nomMes(mesSel):'No ha pagado '+nomMes(mesSel))+'</small></span>'+
+      '<span class="imprimir-estado">'+(p?'✔ PAGÓ':'✘ NO HA PAGADO')+'</span>'+
+      '<button class="marcar '+(p?'si':'no')+'" onclick="cambiar('+a.estudiante_id+',this)">'+
+        (p?'✔ YA PAGÓ':'✘ NO HA PAGADO<br><span style="font-weight:600;font-size:.85rem">tocar si pagó</span>')+'</button>'+
+    '</li>';
+  }).join('');
+}
+function filtrar(f, b){
+  filtro = f;
+  document.querySelectorAll('.filtros button').forEach(x=>x.classList.toggle('activo', x===b));
+  pintarLista();
+}
+
+let _resolver = null;
+function preguntar(t){ $('velo-txt').textContent = t; $('velo').classList.add('abierto'); return new Promise(r => _resolver = r); }
+function cerrarVelo(v){ $('velo').classList.remove('abierto'); if(_resolver) _resolver(v); _resolver = null; }
+
+async function cambiar(estId, btn){
+  const a = alumnos.find(x=>x.estudiante_id===estId); if(!a) return;
+  const yaPago = a.meses.includes(mesSel);
+  const nombre = (a.apellidos+' '+a.nombres).trim();
+  if(yaPago && !(await preguntar('¿Quitar el pago de '+nomMes(mesSel)+' a '+nombre+'?'))) return;
+  btn.disabled = true;
+  const r = yaPago
+    ? await sb.from('pagos').delete().eq('estudiante_id',estId).eq('periodo',periodo).eq('mes',mesSel)
+    : await sb.from('pagos').upsert({estudiante_id:estId, periodo:periodo, mes:mesSel, fecha:new Date().toISOString().slice(0,10), updated_at:new Date().toISOString()}, {onConflict:'estudiante_id,periodo,mes'});
+  if(r.error){ btn.disabled=false; error('No se guardó. Revise el internet e intente otra vez. ('+r.error.message+')'); return; }
+  error('');
+  a.meses = yaPago ? a.meses.filter(m=>m!==mesSel) : a.meses.concat([mesSel]);
+  pintarLista();
+  toast(yaPago ? 'Pago quitado' : '✔ Guardado: '+nombre+' pagó');
+}
+
+async function verAnio(){
+  try { alumnos = await traer(); } catch(e){ error('No se pudo cargar. ('+(e.message||e)+')'); return; }
+  $('paso3').style.display='none';
+  $('paso-anio').style.display='block';
+  $('titulo-anio').textContent = cursoSel.nombre + ' — todo el año ' + periodo;
+  let h = '<table class="anio"><thead><tr><th>#</th><th style="text-align:left">Alumno</th>'+
+    MESES.map(m=>'<th>'+m.t.slice(0,3)+'</th>').join('')+'<th>Debe</th></tr></thead><tbody>';
+  alumnos.forEach((a,i) => {
+    let debe = 0;
+    h += '<tr><td>'+(i+1)+'</td><td class="nom">'+CB.esc((a.apellidos+' '+a.nombres).trim())+'</td>'+
+      MESES.map(m => { const s = a.meses.includes(m.n); if(!s) debe++; return '<td class="'+(s?'s':'x')+'">'+(s?'✔':'✘')+'</td>'; }).join('')+
+      '<td><b>'+debe+'</b></td></tr>';
+  });
+  h += '</tbody></table>';
+  $('tabla-anio').innerHTML = alumnos.length ? h : '<div class="vacio">Sin alumnos</div>';
+  $('paso-anio').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function cerrarAnio(silencio){
+  $('paso-anio').style.display='none';
+  if(!silencio && cursoSel){ $('paso3').style.display='block'; pintarLista(); }
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape' && $('velo').classList.contains('abierto')) cerrarVelo(false); });
+
+async function salir(){ await sb.auth.signOut(); location.href='login.html'; }
+</script>
+</body>
+</html>

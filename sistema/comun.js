@@ -314,6 +314,256 @@
     }
   };
 
+
+  /* ---------- CUADRO FINAL DE CALIFICACIONES (formato oficial del colegio) ----------
+     Copia exacta del formato "CUADRO DE CALIFICACIONES CORTO":
+       logo a la izquierda, nombre del colegio, CUADRO FINAL DE CALIFICACIONES,
+       curso + AÑO LECTIVO, JORNADA, materias en vertical con "PF",
+       COMPORTAMIENTO, PROM. (fórmula PROMEDIO), OBSERVACIONES y firmas.
+     cuadros: [{ curso, titulo, periodo, jornada, materias:[nombre],
+                 filas:[{ cedula, nombre, pf:[num|null], comp, obs }] }]   */
+  function imgDataURL(url) {
+    return fetch(url, { cache: 'force-cache' }).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+      .then(function (b) { return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(null); }; fr.readAsDataURL(b); }); })
+      .catch(function () { return null; });
+  }
+  function extImg(d) { var m = /image\/(png|jpe?g|gif)/.exec(d || ''); return m ? m[1].replace('jpg', 'jpeg') : 'png'; }
+  function colLetra(n) { var s = ''; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+
+  /* Texto del curso como en el formato: "DÉCIMO AÑO DE EDUCACIÓN GENERAL BÁSICA" */
+  CB.tituloCurso = function (nombre, nivel) {
+    var n = String(nombre || '').trim();
+    var bgu = /bgu|bachiller/i.test(n) || /bachiller/i.test(nivel || '');
+    var base = n.replace(/\s*(bgu|bachillerato.*)$/i, '').trim().toUpperCase();
+    if (bgu) return base + ' AÑO DE BACHILLERATO GENERAL UNIFICADO';
+    if (/a[ñn]o/i.test(n)) return n.toUpperCase();
+    return base + ' AÑO DE EDUCACIÓN GENERAL BÁSICA';
+  };
+
+  CB.cuadroFinal = async function (archivo, cuadros) {
+    archivo = archivo.replace(/[^\w\-\.áéíóúñÁÉÍÓÚÑ ]/g, '_');
+    if (typeof ExcelJS === 'undefined') { alert('No se pudo cargar la librería de Excel. Revisa tu conexión y vuelve a intentar.'); return; }
+    var cfg = _config || {};
+    var wb = new ExcelJS.Workbook();
+    wb.creator = cfg.nombre_colegio || 'Colegio Charles Babbage'; wb.created = new Date();
+    var logo = null, retrato = null;
+    try { logo = await CB.selloDataURL(cfg.sello_url); } catch (e) {}
+    if (!logo) logo = await imgDataURL('img/logo-colegio.png');
+    retrato = await imgDataURL('img/charles-babbage.jpg');
+    var idLogo = logo ? wb.addImage({ base64: logo, extension: extImg(logo) }) : null;
+    var idRet = retrato ? wb.addImage({ base64: retrato, extension: 'jpeg' }) : null;
+
+    var ARIAL = 'Arial', ROJO = 'FFFF0000';
+    var fino = { style: 'thin', color: { argb: 'FF000000' } };
+    var caja = { top: fino, left: fino, bottom: fino, right: fino };
+    var nombreColegio = String(cfg.nombre_colegio || 'COLEGIO PARTICULAR CHARLES BABBAGE')
+      .replace(/\s*MIXTO\s*/i, ' ').replace(/"/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    var usados = {};
+
+    cuadros.forEach(function (q) {
+      var nm = q.materias.length;
+      var C_ORD = 2, C_CED = 3, C_NOM = 4, C_M1 = 5;
+      var C_COMP = C_M1 + nm, C_PROM = C_COMP + 1, C_OBS = C_PROM + 1;
+      var hoja = String(q.curso || 'Curso').replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31);
+      var h = hoja, k = 2; while (usados[h.toLowerCase()]) h = hoja.slice(0, 28) + ' ' + (k++); usados[h.toLowerCase()] = 1;
+      var ws = wb.addWorksheet(h, {
+        views: [{ showGridLines: true }],
+        pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 1,
+                     horizontalCentered: true,
+                     margins: { left: 0.04, right: 0.04, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }
+      });
+      // Anchos de columna iguales al formato
+      ws.getColumn(1).width = 11.71; ws.getColumn(C_ORD).width = 6.43; ws.getColumn(C_CED).width = 19;
+      ws.getColumn(C_NOM).width = 34.14;
+      for (var c = C_M1; c < C_COMP; c++) ws.getColumn(c).width = 7.29;
+      ws.getColumn(C_COMP).width = 6.5; ws.getColumn(C_PROM).width = 7.29; ws.getColumn(C_OBS).width = 14.43;
+
+      function celda(r, c, v, f) {
+        var x = ws.getCell(r, c); if (v !== undefined) x.value = v;
+        x.font = Object.assign({ name: ARIAL, size: 10, bold: true }, f || {}); return x;
+      }
+      // Fila 1: nombre del colegio (B1:PROM1)
+      ws.mergeCells(1, C_ORD, 1, C_PROM);
+      celda(1, C_ORD, nombreColegio, { size: 18 }).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      ws.getRow(1).height = 34.5;
+      // Fila 2: título
+      ws.mergeCells(2, C_ORD, 2, C_PROM);
+      celda(2, C_ORD, 'CUADRO FINAL DE CALIFICACIONES ').alignment = { horizontal: 'center' };
+      // Fila 3: curso + año lectivo
+      var finCurso = Math.max(C_NOM, C_COMP - 5);
+      ws.mergeCells(3, C_ORD, 3, finCurso);
+      celda(3, C_ORD, q.titulo).alignment = { horizontal: 'left' };
+      celda(3, C_COMP - 1, 'AÑO LECTIVO ' + String(q.periodo || '').replace('-', ' - ')).alignment = { horizontal: 'center' };
+      // Fila 5: jornada
+      ws.mergeCells(5, C_ORD, 5, finCurso);
+      celda(5, C_ORD, 'JORNADA: ' + String(q.jornada || cfg.jornada || 'VESPERTINA').toUpperCase()).alignment = { horizontal: 'left' };
+      [2, 3, 4, 5].forEach(function (r) { ws.getRow(r).height = 14.25; });
+
+      // Filas 6-7: encabezado
+      var vert = { horizontal: 'center', vertical: 'middle', textRotation: 90, wrapText: true };
+      var cab = [[C_ORD, 'ORD'], [C_CED, 'CEDULA'], [C_COMP, 'COMPORTAMIENTO'], [C_OBS, 'OBSERVACIONES']];
+      cab.forEach(function (p) { ws.mergeCells(6, p[0], 7, p[0]); celda(6, p[0], p[1], { size: 9 }).alignment = vert; });
+      ws.mergeCells(6, C_NOM, 7, C_NOM);
+      celda(6, C_NOM, 'APELLIDOS  Y  NOMBRES', { size: 9 }).alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.mergeCells(6, C_PROM, 7, C_PROM);
+      celda(6, C_PROM, 'PROM.', { size: 9 }).alignment = { horizontal: 'center', vertical: 'middle' };
+      q.materias.forEach(function (m, i) {
+        celda(6, C_M1 + i, String(m).toUpperCase(), { size: 9 }).alignment = vert;
+        celda(7, C_M1 + i, 'PF', { size: 9 }).alignment = { horizontal: 'center', vertical: 'middle' };
+      });
+      ws.getRow(6).height = 77.25; ws.getRow(7).height = 23.25;
+      for (var cc = C_ORD; cc <= C_OBS; cc++) { ws.getCell(6, cc).border = caja; ws.getCell(7, cc).border = caja; }
+
+      // Datos
+      var r0 = 8;
+      q.filas.forEach(function (f, i) {
+        var r = r0 + i, row = ws.getRow(r); row.height = 18.75;
+        celda(r, C_ORD, i + 1, { size: 9, bold: false }).alignment = { horizontal: 'center' };
+        celda(r, C_CED, f.cedula || null, { size: 9, bold: false }).alignment = { horizontal: 'center' };
+        celda(r, C_NOM, String(f.nombre || '').toUpperCase(), { name: 'Calibri', size: 9, bold: false });
+        var completo = true, suma = 0;
+        f.pf.forEach(function (v, j) {
+          var x = celda(r, C_M1 + j, (v === null || v === undefined) ? null : v, { size: 9, bold: false });
+          x.numFmt = '0.00';
+          if (v === null || v === undefined) completo = false; else { suma += v; if (v < 7) x.font = { name: ARIAL, size: 9, color: { argb: ROJO } }; }
+        });
+        celda(r, C_COMP, f.comp || null, { size: 9, bold: false }).alignment = { horizontal: 'center' };
+        var pr = celda(r, C_PROM, null, { size: 9 });
+        pr.numFmt = '0.00'; pr.alignment = { horizontal: 'center' };
+        if (nm && completo) {
+          var res = Math.round(suma / nm * 100) / 100;
+          pr.value = { formula: '+AVERAGE(' + colLetra(C_M1) + r + ':' + colLetra(C_COMP - 1) + r + ')', result: res };
+          if (res < 7) pr.font = { name: ARIAL, size: 9, bold: true, color: { argb: ROJO } };
+        }
+        celda(r, C_OBS, f.obs || null, { size: 9, color: { argb: ROJO } }).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        for (var c2 = C_ORD; c2 <= C_OBS; c2++) ws.getCell(r, c2).border = caja;
+      });
+      // Notas menores a 7 en rojo aunque se cambien a mano después
+      if (q.filas.length && nm) {
+        ws.addConditionalFormatting({
+          ref: colLetra(C_M1) + r0 + ':' + colLetra(C_PROM) + (r0 + q.filas.length - 1),
+          rules: [{ type: 'cellIs', operator: 'lessThan', formulae: ['7'], style: { font: { color: { argb: ROJO } } } }]
+        });
+      }
+
+      // Firmas
+      var rf = r0 + q.filas.length + 8;
+      ws.mergeCells(rf, 1, rf, 3); ws.mergeCells(rf + 1, 1, rf + 1, 3);
+      celda(rf, 1, String(cfg.rector || '').toUpperCase() || '______________________').alignment = { horizontal: 'center' };
+      celda(rf + 1, 1, 'RECTORA').alignment = { horizontal: 'center' };
+      var s1 = Math.max(C_NOM + 1, C_COMP - 6), s2 = Math.max(s1, C_COMP - 3);
+      ws.mergeCells(rf, s1, rf, s2); ws.mergeCells(rf + 1, s1, rf + 1, s2);
+      celda(rf, s1, String(cfg.secretaria || '').toUpperCase() || '______________________').alignment = { horizontal: 'center' };
+      celda(rf + 1, s1, 'SECRETARIO').alignment = { horizontal: 'center' };
+
+      // Imágenes: logo arriba a la izquierda, retrato arriba a la derecha
+      if (idLogo !== null) ws.addImage(idLogo, { tl: { col: 0.08, row: 0.02 }, ext: { width: 61, height: 60 }, editAs: 'oneCell' });
+      if (idRet !== null) ws.addImage(idRet, { tl: { col: C_COMP - 1 + 0.55, row: 0.02 }, ext: { width: 49, height: 63 }, editAs: 'oneCell' });
+
+      ws.pageSetup.printArea = 'A1:' + colLetra(C_OBS) + (rf + 1);
+      ws.pageSetup.printTitlesRow = '6:7';
+    });
+
+    var buf = await wb.xlsx.writeBuffer();
+    var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    if (typeof document === 'undefined') return buf;   // (pruebas)
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = archivo;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  };
+
+
+  /* ---------- ACTA DE COMPROMISO PARA PADRES DE FAMILIA ----------
+     a = { representante, cedula_rep, parentesco, estudiante_nombre, estudiante_cedula,
+           curso, periodo, lugar_fecha, materias, trimestre, firma (dataURL), id, created_at } */
+  CB.ACTA_COMPROMISOS = [
+    'Velar porque mi hijo/a cumpla con su deber fundamental de estudio y garantizar su participación responsable en todas las actividades del Refuerzo Académico.',
+    'Apoyar a mi hijo/a en la organización de su tiempo de estudio en casa, brindándole las condiciones adecuadas para realizar las tareas y actividades asignadas por los docentes.',
+    'Supervisar la preparación del material escolar necesario, comprendiendo que el incumplimiento de estas responsabilidades puede afectar su rendimiento académico.',
+    'Asistir con puntualidad y regularidad a las reuniones convocadas por las autoridades, DECE, tutores o docentes de mi hijo/a.',
+    'Fomentar en mi hijo/a una actitud positiva, responsable y perseverante frente a las tareas escolares y actividades del Refuerzo Pedagógico.',
+    'Escuchar y dialogar con mi hijo/a para conocer sus inquietudes, logros y dificultades en el ámbito académico y personal.',
+    'Asegurar que mi hijo/a entregue de manera oportuna todas las actividades correspondientes al Refuerzo Pedagógico.',
+    'Brindar a mi hijo/a muestras de cariño y afecto, tanto verbal como físico, fortaleciendo su autoestima y motivación.',
+    'Reconocer y valorar siempre el esfuerzo, la constancia y la superación de dificultades que mi hijo/a demuestre en su proceso educativo.'
+  ];
+  CB.actaIntro = function (a) {
+    return 'Por medio de la presente yo ' + (a.representante || '________________') + ', ' +
+      (a.parentesco ? a.parentesco.toLowerCase() : 'padre/madre de familia o representante legal') + ' de ' +
+      (a.estudiante_nombre || '________________') + ' con cédula de identidad ' + (a.estudiante_cedula || '__________') +
+      ', estudiante del ' + (a.curso || '________') + ' grado/curso, matriculado en esta institución el año escolar ' +
+      String(a.periodo || '').replace('-', '-') + '.';
+  };
+  CB.ACTA_CONSCIENTE = 'Consciente de que la educación de mi hijo/a requiere la acción conjunta entre la familia y la institución educativa, y reconociendo la necesidad de que mi representado/a mejore su desempeño en los procesos de aprendizaje, autorizo e impulso su participación en el refuerzo pedagógico, suscribiendo la presente Carta de Compromiso Educativo, mediante la cual asumo los siguientes compromisos:';
+  CB.ACTA_CIERRE = 'Firmo la presente Carta de Compromiso Educativo, comprometiéndome a cumplir y hacer cumplir todos los puntos aquí establecidos mientras mi hijo/a permanezca en el proceso de Refuerzo Académico.';
+  CB.fechaLarga = function (d) {
+    d = d ? new Date(d) : new Date();
+    return d.toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Guayaquil' });
+  };
+
+  var _imgsActa = null;
+  async function imgsActa() {
+    if (_imgsActa) return _imgsActa;
+    var r = await Promise.all(['img/escudo-ecuador.png', 'img/logo-acta.png'].map(imgDataURL));
+    _imgsActa = { escudo: r[0], logo: r[1] }; return _imgsActa;
+  }
+
+  /* Genera el PDF del acta llena. accion: 'descargar' (por defecto) o 'abrir' */
+  CB.actaPDF = async function (a, accion) {
+    if (!window.jspdf) { alert('No se pudo cargar el generador de PDF. Revisa tu conexión.'); return; }
+    var cfg = _config || {};
+    var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    var W = 210, mx = 22, ancho = W - 2 * mx, y;
+    var im = await imgsActa();
+    if (im.escudo) try { doc.addImage(im.escudo, 'PNG', 19, 9, 24, 27); } catch (e) {}
+    if (im.logo) try { doc.addImage(im.logo, 'PNG', W - 45, 10, 26, 26); } catch (e) {}
+    doc.setFont('times', 'bold'); doc.setFontSize(14); doc.setTextColor(0);
+    doc.text('COLEGIO PARTICULAR', W / 2, 15, { align: 'center' });
+    doc.text('“CHARLES BABBAGE”', W / 2, 21, { align: 'center' });
+    doc.setFont('times', 'normal'); doc.setFontSize(9); doc.setTextColor(200, 0, 0);
+    doc.text('Con Disciplina Militar', W / 2, 25.5, { align: 'center' });
+    doc.setTextColor(0); doc.setFont('times', 'bold');
+    doc.text('Código AMIE ' + (cfg.amie || '17H03232'), W / 2, 29.5, { align: 'center' });
+    doc.text('Condecoración Excelencia Educativa “RITA LECUMBERRI”', W / 2, 33.5, { align: 'center' });
+
+    doc.setFontSize(12); y = 48;
+    doc.text('ACTA DE COMPROMISO PARA PADRES DE FAMILIA', W / 2, y, { align: 'center' });
+    y += 10;
+    doc.setFont('times', 'normal'); doc.setFontSize(11.5);
+    function parrafo(t, sangria, gris) {
+      doc.setTextColor(gris ? 70 : 0);
+      var lineas = doc.splitTextToSize(t, ancho - (sangria || 0));
+      doc.text(lineas, mx + (sangria || 0), y, { align: 'justify', maxWidth: ancho - (sangria || 0), lineHeightFactor: 1.25 });
+      y += lineas.length * 11.5 * 0.3528 * 1.25 + 3.5;
+    }
+    parrafo(CB.actaIntro(a));
+    parrafo(CB.ACTA_CONSCIENTE, 0, true);
+    CB.ACTA_COMPROMISOS.forEach(function (c, i) {
+      doc.setTextColor(0); doc.text((i + 1) + '.', mx + 2, y);
+      var lineas = doc.splitTextToSize(c, ancho - 9);
+      doc.text(lineas, mx + 9, y, { align: 'justify', maxWidth: ancho - 9, lineHeightFactor: 1.2 });
+      y += lineas.length * 11.5 * 0.3528 * 1.2 + 1.2;
+    });
+    y += 4;
+    parrafo(CB.ACTA_CIERRE);
+    doc.text('Lugar y fecha: ' + (a.lugar_fecha || ''), mx, y); y += 6;
+    // Firma
+    if (y > 245) { doc.addPage(); y = 30; }
+    if (a.firma) try { doc.addImage(a.firma, 'PNG', mx + 4, y, 62, 22); } catch (e) {}
+    y += 24;
+    doc.setDrawColor(0); doc.setLineWidth(0.3); doc.line(mx, y, mx + 75, y);
+    doc.setFontSize(10);
+    doc.text('Firma del padre/madre o representante legal', mx, y + 5);
+    doc.text((a.representante || '') + '   C.I. ' + (a.cedula_rep || ''), mx, y + 10);
+    doc.setFontSize(8); doc.setTextColor(110);
+    var pie = 'Llenada y enviada en el Sistema Académico' + (a.created_at ? ' el ' + CB.fechaLarga(a.created_at) : '') +
+      (a.id ? ' · Registro N.º ' + a.id : '') + (a.materias ? ' · Motivo: nota menor a 7 en ' + a.materias + (a.trimestre ? ' (trimestre ' + a.trimestre + ')' : '') : '');
+    doc.text(doc.splitTextToSize(pie, ancho), mx, 285);
+    var nombre = 'Acta_compromiso_' + String(a.estudiante_nombre || 'estudiante').replace(/\s+/g, '_') + '.pdf';
+    if (accion === 'abrir') window.open(doc.output('bloburl'), '_blank'); else doc.save(nombre);
+  };
+
   /* Respaldo: Excel sin formato (SheetJS) si ExcelJS no cargó */
   function excelSimple(archivo, hojas) {
     if (typeof XLSX === 'undefined') { alert('No se pudo cargar la librería de Excel. Revisa tu conexión.'); return; }

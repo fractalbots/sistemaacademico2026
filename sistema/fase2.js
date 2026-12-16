@@ -490,11 +490,12 @@
       '<div class="f2-card"><h3>Datos para las firmas</h3><div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Rector(a)</label><input class="f2-in" id="f2-cfg-rector"/></div></div>' +
       '<div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Secretario(a)</label><input class="f2-in" id="f2-cfg-secretaria"/></div></div>' +
       '<div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Ciudad</label><input class="f2-in" id="f2-cfg-ciudad"/></div><div style="flex:1"><label>Código AMIE</label><input class="f2-in" id="f2-cfg-amie"/></div></div>' +
+      '<div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Jornada (sale en el Cuadro final)</label><input class="f2-in" id="f2-cfg-jornada" placeholder="VESPERTINA"/></div></div>' +
       '<button class="f2-btn" onclick="F2.guardarFirmas(this)">💾 Guardar</button><div id="f2-cfg-msg" class="f2-aviso"></div></div></div>' +
       '<div class="f2-card"><h3>Últimos documentos emitidos</h3><div id="f2-d-hist"></div></div>');
     ACCION['f2-docs'] = async function () {
       var cfg = await CB.cargarConfig(F2.sb, true);
-      ['rector', 'secretaria', 'ciudad', 'amie'].forEach(function (k) { $('f2-cfg-' + k).value = cfg[k] || ''; });
+      ['rector', 'secretaria', 'ciudad', 'amie', 'jornada'].forEach(function (k) { $('f2-cfg-' + k).value = cfg[k] || ''; });
       historialDocs();
     };
   }
@@ -757,7 +758,7 @@
 
   /* --- Admin: documentos y certificados --- */
   F2.guardarFirmas = async function (btn) {
-    var filas = ['rector', 'secretaria', 'ciudad', 'amie'].map(function (k) { return { clave: k, valor: $('f2-cfg-' + k).value.trim() || null, updated_at: new Date().toISOString() }; });
+    var filas = ['rector', 'secretaria', 'ciudad', 'amie', 'jornada'].map(function (k) { return { clave: k, valor: $('f2-cfg-' + k).value.trim() || null, updated_at: new Date().toISOString() }; });
     btn.disabled = true;
     var r = await F2.sb.from('configuracion').upsert(filas, { onConflict: 'clave' }).select('clave');
     btn.disabled = false;

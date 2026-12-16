@@ -22,7 +22,7 @@ async function quienLlama(req: Request, sb: ReturnType<typeof admin>) {
 }
 const emailValido = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
-// Crea un estudiante o docente. SOLO el administrador puede llamarla.
+// Crea un estudiante, docente o tesorero. SOLO el administrador puede llamarla.
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -38,11 +38,11 @@ Deno.serve(async (req) => {
     const rol = String(b.rol || "");
     if (!/^\d{10}$/.test(cedula)) return json({ error: "La cédula debe tener 10 dígitos" }, 400);
     if (!nombres || !apellidos) return json({ error: "Faltan nombres o apellidos" }, 400);
-    if (rol !== "estudiante" && rol !== "docente") return json({ error: "Rol no permitido" }, 400);
+    if (rol !== "estudiante" && rol !== "docente" && rol !== "tesorero") return json({ error: "Rol no permitido" }, 400);
 
     // Estudiantes ingresan con cédula; docentes con su correo real (o cédula si no hay correo)
     let email = String(b.email || "").trim().toLowerCase();
-    if (rol === "estudiante" || !email || email.endsWith(DOMINIO)) email = cedula + DOMINIO;
+    if (rol === "estudiante" || rol === "tesorero" || !email || email.endsWith(DOMINIO)) email = cedula + DOMINIO;
     if (!emailValido(email)) return json({ error: "Correo no válido" }, 400);
     const password = String(b.password || cedula);
     if (password.length < 6) return json({ error: "La contraseña debe tener al menos 6 caracteres" }, 400);

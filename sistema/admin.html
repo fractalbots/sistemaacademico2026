@@ -279,6 +279,8 @@ select.form-input{cursor:pointer}
     <div class="nav-item" onclick="nav('docentes',this)"><span class="ni">👨‍🏫</span> Docentes</div>
     <div class="nav-item" onclick="nav('estudiantes',this)"><span class="ni">🎓</span> Estudiantes</div>
     <div class="nav-item" onclick="nav('anio',this)"><span class="ni">📅</span> Año lectivo / Matrículas</div>
+    <div class="nav-item" onclick="nav('tesoreria',this)"><span class="ni">💰</span> Tesorería</div>
+    <div class="nav-item" onclick="nav('actas',this)"><span class="ni">📝</span> Actas de compromiso <span id="actas-badge" style="display:none;margin-left:auto;background:#d9242d;color:#fff;border-radius:999px;font-size:.7rem;padding:1px 7px;font-weight:700"></span></div>
   </div>
   <div class="nav-group">
     <div class="nav-label">Académico</div>
@@ -469,6 +471,7 @@ select.form-input{cursor:pointer}
     table.sabana td.suplfree{padding:2px;background:#fffdf7}
     table.sabana td.suplfree input{width:42px;border:1px dashed var(--gold2);border-radius:5px;padding:3px 1px;text-align:center;font-size:.74rem;font-family:'DM Sans',sans-serif;background:#fff}
     table.sabana td.suplfree input:focus{outline:none;border-style:solid;border-color:var(--gold)}
+    table.sabana select.comp-sel{border:1px dashed var(--gold2);border-radius:5px;padding:2px;font-size:.74rem;background:#fff}
     table.sabana .col-res{background:#f3f1ec;font-weight:700}
     .sab-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-size:.72rem;color:var(--text3)}
     .sab-legend .sw{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:5px;border:1px solid var(--border)}
@@ -478,6 +481,8 @@ select.form-input{cursor:pointer}
     <div class="section-head">
       <div><h2>Sábana Anual</h2><p>Los tres trimestres + promedio anual por materia · el supletorio se calcula del promedio de los tres</p></div>
       <div class="act-bar">
+        <button class="btn btn-sm" style="background:#0f5132;color:#fff" onclick="exportarCuadroFinal(this,false)" title="Formato oficial del colegio: una nota final (PF) por materia">📋 Cuadro final del curso</button>
+        <button class="btn btn-sm" style="background:#0f5132;color:#fff" onclick="exportarCuadroFinal(this,true)" title="Formato oficial: una hoja por curso">📋 Cuadro final de TODOS los cursos</button>
         <button class="btn btn-green btn-sm" onclick="exportarSabanaExcel()">📗 Excel del curso</button>
         <button class="btn btn-green btn-sm" onclick="exportarGeneralExcel(this)">📚 Excel GENERAL (todos los cursos)</button>
         <button class="btn btn-gold btn-sm" onclick="exportarSabanaPDF()">📄 PDF (promedios)</button>
@@ -489,6 +494,7 @@ select.form-input{cursor:pointer}
       <span><span class="sw sw-sup"></span>Supletorio (≥5 y &lt;7)</span>
       <span><span class="sw sw-fail"></span>Reprobado (&lt;5)</span>
       <span>· <b>Supl.</b> = nota del supletorio (se guarda automáticamente)</span>
+      <span>· <b>Comp.</b> = comportamiento (A-E) que sale en el Cuadro final</span>
       <span>· <b>Inc.</b> = trimestre con notas incompletas · el promedio solo aparece cuando los 3 trimestres están completos</span>
     </div>
     <div id="sabana-container"><div style="text-align:center;padding:32px;color:var(--text3)">Selecciona un curso para ver la sábana</div></div>
@@ -573,6 +579,50 @@ select.form-input{cursor:pointer}
     </div>
   </div>
 
+
+  <!-- ══ TESORERÍA ══ -->
+  <div class="section" id="sec-tesoreria">
+    <div class="section-head">
+      <div><h2>Tesorería</h2><p>El tesorero entra por el login (botón 💰 Tesorero) con su cédula y marca quién pagó cada mes</p></div>
+      <div class="act-bar"><button class="btn btn-gold btn-sm" onclick="location.href='tesorero.html'">💰 Abrir el panel de pagos</button></div>
+    </div>
+    <div class="card" style="max-width:720px;margin-bottom:16px">
+      <h3 style="font-size:.95rem;margin-bottom:10px">Crear la cuenta del tesorero</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input class="form-input" id="tes-ced" placeholder="Cédula (10 dígitos)" inputmode="numeric" maxlength="10" style="max-width:170px"/>
+        <input class="form-input" id="tes-nom" placeholder="Nombres" style="max-width:200px"/>
+        <input class="form-input" id="tes-ape" placeholder="Apellidos" style="max-width:200px"/>
+        <button class="btn btn-green btn-sm" onclick="crearTesorero(this)">➕ Crear</button>
+      </div>
+      <p style="font-size:.78rem;color:var(--text3);margin-top:8px">Usuario y contraseña inicial: su cédula. Al entrar por primera vez el sistema le pide crear una contraseña nueva.</p>
+      <div id="tes-msg" style="margin-top:8px;font-size:.85rem"></div>
+    </div>
+    <div class="card" style="max-width:720px;margin-bottom:16px">
+      <h3 style="font-size:.95rem;margin-bottom:6px">Avisos de pago a los padres</h3>
+      <label style="display:flex;gap:10px;align-items:center;font-size:.88rem;cursor:pointer">
+        <input type="checkbox" id="tes-avisos" onchange="guardarAvisosPago(this)" style="width:18px;height:18px"/>
+        Mostrar en el portal del estudiante / representante los meses que faltan por pagar
+      </label>
+      <p style="font-size:.78rem;color:var(--text3);margin-top:6px">Actívalo cuando el tesorero ya haya marcado los pagos de este año; si no, a todos les saldría que deben.</p>
+    </div>
+    <div class="card" style="max-width:720px">
+      <h3 style="font-size:.95rem;margin-bottom:10px">Tesoreros</h3>
+      <div id="tes-lista" style="font-size:.88rem;color:var(--text2)">⏳ Cargando…</div>
+    </div>
+  </div>
+
+  <!-- ══ ACTAS DE COMPROMISO ══ -->
+  <div class="section" id="sec-actas">
+    <div class="section-head">
+      <div><h2>Actas de compromiso</h2><p>Las llena y firma el representante en el portal del estudiante cuando hay una nota menor a 7 en un trimestre</p></div>
+      <div class="act-bar">
+        <select class="form-input" id="actas-filtro" onchange="cargarActas()" style="max-width:200px">
+          <option value="recibida">Nuevas (sin revisar)</option><option value="revisada">Revisadas</option><option value="">Todas</option>
+        </select>
+      </div>
+    </div>
+    <div id="actas-lista"><div style="text-align:center;padding:28px;color:var(--text3)">⏳ Cargando…</div></div>
+  </div>
 
   <!-- ══ SELLO DEL COLEGIO ══ -->
   <div class="section" id="sec-institucion">
@@ -892,11 +942,13 @@ function nav(id, el){
   var sec = document.getElementById('sec-'+id);
   if(sec) sec.classList.add('active');
   if(el) el.classList.add('active');
-  var T={dashboard:'Dashboard',docentes:'Docentes',estudiantes:'Estudiantes',calificaciones:'Calificaciones',sabana:'Sábana Anual',supletorio:'Supletorio',control:'Control de Notas',noticias:'Noticias',institucion:'Sello del colegio',anio:'Año lectivo / Matrículas'};
+  var T={dashboard:'Dashboard',docentes:'Docentes',estudiantes:'Estudiantes',calificaciones:'Calificaciones',sabana:'Sábana Anual',supletorio:'Supletorio',control:'Control de Notas',noticias:'Noticias',institucion:'Sello del colegio',anio:'Año lectivo / Matrículas',tesoreria:'Tesorería',actas:'Actas de compromiso'};
   if(id==='sabana' && !sabanaCargada){ sabanaCargada=true; loadSabanaCursos(); }
   if(id==='supletorio' && !supletorioCargado){ supletorioCargado=true; loadSupletorio(); }
   if(id==='institucion') cargarSelloPreview();
   if(id==='anio') prepararAnio();
+  if(id==='tesoreria'){ cargarTesoreros(); document.getElementById('tes-avisos').checked = String((cfg||{}).avisos_pago||'').toLowerCase()==='si'; }
+  if(id==='actas') cargarActas();
   document.getElementById('page-title').textContent = T[id]||id;
   document.getElementById('bc-sub').textContent = T[id]||id;
   if(window.innerWidth < 768) closeSidebar();
@@ -905,6 +957,7 @@ function nav(id, el){
 async function loadAll(){
   await loadCursos();
   await Promise.all([loadMaterias(),loadDocentes(),loadEstudiantes(),loadControl(),loadNoticias(),loadStats()]);
+  contarActasNuevas();
 }
 
 // ─── MATERIAS ───
@@ -1128,7 +1181,7 @@ function exportarListaEstudiantes(){
 
 // ─── CURSOS ───
 async function loadCursos(){
-  var r = await sb.from('cursos').select('id,nombre,orden').order('orden');
+  var r = await sb.from('cursos').select('id,nombre,nivel,orden').order('orden');
   if(!r.data) return;
   cursos = r.data;
   var opts = '<option value="">Todos los cursos</option>' + cursos.map(function(c){
@@ -1294,7 +1347,16 @@ async function datosCurso(cursoId, periodo){
   });
   var supl = {};
   (rs.data||[]).forEach(function(s){ supl[s.estudiante_id+'-'+s.materia_id] = CB.num(s.nota); });
-  return {cursoId:cursoId, periodo:periodo, ests:ests, mats:mats, notas:notas, supl:supl};
+  // Comportamiento (A-E) para el Cuadro Final
+  var comp = {};
+  try{
+    var idsE = ests.map(function(e){return e.id;});
+    for(var q=0;q<idsE.length;q+=150){
+      var rcp = await sb.from('comportamiento').select('estudiante_id,letra').eq('periodo',periodo).in('estudiante_id', idsE.slice(q,q+150));
+      (rcp.data||[]).forEach(function(x){ comp[x.estudiante_id] = x.letra; });
+    }
+  }catch(e){ /* tabla aún no creada */ }
+  return {cursoId:cursoId, periodo:periodo, ests:ests, mats:mats, notas:notas, supl:supl, comp:comp};
 }
 
 // promedio de los trimestres que existan; null si no hay ninguno
@@ -1323,7 +1385,7 @@ function bandClass(p){ return p===null?'':(p>=7?'gv-pass':p>=5?'gv-sup':'gv-fail
 
 async function loadSabanaCursos(){
   var cont = document.getElementById('sabana-curso-btns');
-  var lista = cursos.length ? cursos : ((await sb.from('cursos').select('id,nombre,orden').order('orden')).data||[]);
+  var lista = cursos.length ? cursos : ((await sb.from('cursos').select('id,nombre,nivel,orden').order('orden')).data||[]);
   cursos = lista;
   if(!lista.length){ cont.innerHTML='<span style="color:var(--text3)">Sin cursos</span>'; return; }
   cont.innerHTML = lista.map(function(c){
@@ -1354,7 +1416,7 @@ async function cargarSabana(){
 
   var grp = '<tr class="mat-grp"><th class="col-est">Estudiante</th>';
   mats.forEach(function(m){ grp += '<th colspan="5" style="white-space:normal;max-width:170px">'+CB.esc(m.nombre)+'</th>'; });
-  grp += '<th class="col-res" rowspan="2">Prom.<br>Gral</th><th class="col-res" rowspan="2"># en<br>Supl.</th></tr>';
+  grp += '<th class="col-res" rowspan="2">Prom.<br>Gral</th><th class="col-res" rowspan="2"># en<br>Supl.</th><th class="col-res" rowspan="2" title="Comportamiento (sale en el Cuadro Final)">Comp.</th></tr>';
   var sub = '<tr class="mat-sub"><th class="col-est"></th>';
   mats.forEach(function(){ sub += '<th>T1</th><th>T2</th><th>T3</th><th>Prom</th><th>Supl.</th>'; });
   sub += '</tr>';
@@ -1385,7 +1447,10 @@ async function cargarSabana(){
     var pgTxt = pg===null?(R.nInc?'<span class="gv-inc" title="Faltan notas en '+R.nInc+' materia(s)">Inc.</span>':'—'):'<span class="'+bandClass(pg)+'">'+pg.toFixed(2)+'</span>';
     return '<tr><td class="col-est"><span style="color:var(--text3);margin-right:6px;font-size:.7rem">'+(i+1)+'</span>'+CB.esc(nombreEst(e))+'</td>'+
       celdas+'<td class="col-res prom">'+pgTxt+'</td>'+
-      '<td class="col-res">'+(nSup||'<span class="gv-empty">0</span>')+'</td></tr>';
+      '<td class="col-res">'+(nSup||'<span class="gv-empty">0</span>')+'</td>'+
+      '<td class="col-res suplfree"><select class="comp-sel" onchange="guardarComportamiento(this,'+e.id+')">'+
+        ['','A','B','C','D','E'].map(function(l){ return '<option'+((d.comp||{})[e.id]===l?' selected':'')+'>'+l+'</option>'; }).join('')+
+      '</select></td></tr>';
   }).join('');
 
   cont.innerHTML = '<div class="sab-wrap"><div class="sab-scroll"><table class="sabana"><thead>'+grp+sub+'</thead><tbody>'+filas+'</tbody></table></div>'+
@@ -1477,6 +1542,55 @@ async function exportarSabanaPDF(){
 
 // Guarda (o borra) la nota de supletorio en la tabla 'supletorios'. No toca calificaciones.
 // Guarda (o borra) la nota de supletorio en la tabla 'supletorios' del año lectivo que se está viendo.
+// ─── CUADRO FINAL DE CALIFICACIONES (formato oficial del colegio) ───
+// PF = promedio anual; si lo recuperó en el supletorio (≥7) queda en 7.00
+function cuadroDeCurso(d, curso){
+  var filas = d.ests.map(function(e){
+    var R = resumenEstudiante(d, e.id);
+    var pf = R.mats.map(function(r){
+      if(r.prom===null) return null;
+      if(r.prom>=7) return r.prom;
+      if(r.supl!==null && r.supl!==undefined && r.supl>=7) return 7;
+      return r.prom;
+    });
+    var obs = R.nInc ? 'INCOMPLETO' : (R.noAprob.length ? 'PIERDE EL AÑO' : (R.pend.length ? 'SUPLETORIO' : ''));
+    return {cedula:(e.profiles||{}).cedula||'', nombre:nombreEst(e), pf:pf, comp:(d.comp||{})[e.id]||'', obs:obs};
+  });
+  return {curso:curso.nombre, titulo:CB.tituloCurso(curso.nombre, curso.nivel), periodo:d.periodo,
+          materias:d.mats.map(function(m){return m.nombre;}), filas:filas};
+}
+async function exportarCuadroFinal(btn, todos){
+  var txt = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Preparando...'; }
+  try{
+    var cuadros = [];
+    if(!todos){
+      if(!sabanaDatos || !sabanaDatos.ests.length){ alert('Primero elige un curso que tenga estudiantes'); return; }
+      var c0 = cursos.find(function(x){return x.id===sabanaDatos.cursoId;}) || {nombre:cursoNombre(sabanaDatos.cursoId)};
+      cuadros.push(cuadroDeCurso(sabanaDatos, c0));
+    } else {
+      for(var i=0;i<cursos.length;i++){
+        if(btn) btn.textContent = '⏳ '+cursos[i].nombre+'...';
+        var d = await datosCurso(cursos[i].id, periodoVista);
+        if(d.ests.length) cuadros.push(cuadroDeCurso(d, cursos[i]));
+      }
+      if(!cuadros.length){ alert('No hay datos para '+periodoVista); return; }
+    }
+    var nombre = todos ? 'CUADRO_FINAL_TODOS_'+periodoVista : 'CUADRO_FINAL_'+cuadros[0].curso+'_'+cuadros[0].periodo;
+    await CB.cuadroFinal(nombre+'.xlsx', cuadros);
+  }catch(err){ alert('Error al exportar: '+(err.message||err)); }
+  finally{ if(btn){ btn.disabled = false; btn.textContent = txt; } }
+}
+async function guardarComportamiento(sel, estId){
+  var per = sabanaDatos ? sabanaDatos.periodo : periodoVista;
+  var r = sel.value
+    ? await sb.from('comportamiento').upsert({estudiante_id:estId, periodo:per, letra:sel.value, updated_at:new Date().toISOString()}, {onConflict:'estudiante_id,periodo'})
+    : await sb.from('comportamiento').delete().eq('estudiante_id',estId).eq('periodo',per);
+  if(r.error){ sel.style.borderColor='var(--red)'; alert('No se pudo guardar el comportamiento: '+r.error.message+'\n¿Ya corriste el archivo 04_tesoreria_cuadro.sql en Supabase?'); return; }
+  if(sabanaDatos){ sabanaDatos.comp = sabanaDatos.comp||{}; if(sel.value) sabanaDatos.comp[estId]=sel.value; else delete sabanaDatos.comp[estId]; }
+  sel.style.borderColor='var(--green)'; setTimeout(function(){ sel.style.borderColor=''; }, 900);
+}
+
 async function guardarSupletorio(input, estId, matId){
   var key = estId+'-'+matId;
   var txt = (input.value||'').trim().replace(',','.');
@@ -2460,6 +2574,80 @@ async function resetClave(userId, nombre){
   var r = await sb.functions.invoke('admin-usuarios',{body:{accion:'reset_clave', user_id:userId}});
   var err = r.error ? r.error.message : (r.data&&r.data.error);
   alert(err ? 'No se pudo: '+err : '✅ Listo. '+nombre+' ya puede entrar con su cédula como contraseña y deberá cambiarla.');
+}
+
+// ─── AVISOS DE PAGO (interruptor) ───
+async function guardarAvisosPago(chk){
+  var v = chk.checked ? 'si' : 'no';
+  var r = await sb.from('configuracion').upsert({clave:'avisos_pago', valor:v, updated_at:new Date().toISOString()}, {onConflict:'clave'}).select('clave');
+  if(r.error || !r.data || !r.data.length){ chk.checked = !chk.checked; alert('No se guardó: '+(r.error?r.error.message:'sin permiso')); return; }
+  cfg = await CB.cargarConfig(sb, true);
+}
+
+// ─── ACTAS DE COMPROMISO ───
+var actasCache = {};
+async function contarActasNuevas(){
+  var r = await sb.from('actas_compromiso').select('id', {count:'exact', head:true}).eq('estado','recibida');
+  var b = document.getElementById('actas-badge'); if(!b) return;
+  if(!r.error && r.count){ b.textContent = r.count; b.style.display = 'inline-block'; } else b.style.display = 'none';
+}
+async function cargarActas(){
+  var cont = document.getElementById('actas-lista');
+  var est = document.getElementById('actas-filtro').value;
+  var q = sb.from('actas_compromiso').select('id,estudiante_id,periodo,trimestre,materias,representante,cedula_rep,parentesco,estudiante_nombre,estudiante_cedula,curso,lugar_fecha,estado,created_at').order('created_at',{ascending:false}).limit(500);
+  if(est) q = q.eq('estado', est);
+  var r = await q;
+  if(r.error){ cont.innerHTML = '<div class="aviso aviso-err">Falta actualizar la base (archivo 05_actas_avisos.sql). '+CB.esc(r.error.message)+'</div>'; return; }
+  contarActasNuevas();
+  if(!r.data.length){ cont.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text3)">No hay actas '+(est==='recibida'?'nuevas':'')+'.</div>'; return; }
+  actasCache = {}; r.data.forEach(function(a){ actasCache[a.id] = a; });
+  cont.innerHTML = '<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Curso</th><th>Estudiante</th><th>Representante</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>'+
+    r.data.map(function(a){
+      return '<tr><td>'+CB.esc(new Date(a.created_at).toLocaleDateString('es-EC'))+'</td><td>'+CB.esc(a.curso||'')+'</td>'+
+        '<td><b>'+CB.esc(a.estudiante_nombre||'')+'</b><br><small style="color:var(--text3)">'+CB.esc(a.estudiante_cedula||'')+'</small></td>'+
+        '<td>'+CB.esc(a.representante)+'<br><small style="color:var(--text3)">'+CB.esc(a.parentesco||'')+' · C.I. '+CB.esc(a.cedula_rep)+'</small></td>'+
+        '<td>T'+a.trimestre+': '+CB.esc(a.materias||'')+'</td>'+
+        '<td>'+(a.estado==='revisada'?'<span style="color:var(--green);font-weight:700">Revisada</span>':'<span style="color:var(--red);font-weight:700">Nueva</span>')+'</td>'+
+        '<td style="white-space:nowrap"><button class="action-btn" title="Ver / descargar PDF" onclick="actaPDFAdmin('+a.id+')">📄</button>'+
+        (a.estado==='revisada'?'':'<button class="action-btn" title="Marcar como revisada" onclick="marcarActa('+a.id+')">✔️</button>')+'</td></tr>';
+    }).join('')+'</tbody></table></div></div>';
+}
+async function actaPDFAdmin(id){
+  var r = await sb.from('actas_compromiso').select('*').eq('id',id).single();
+  if(r.error){ alert('No se pudo abrir: '+r.error.message); return; }
+  CB.actaPDF(r.data);
+}
+async function marcarActa(id){
+  var r = await sb.from('actas_compromiso').update({estado:'revisada'}).eq('id',id).select('id');
+  if(r.error || !r.data.length){ alert('No se pudo: '+(r.error?r.error.message:'sin permiso')); return; }
+  cargarActas();
+}
+
+// ─── TESORERÍA ───
+async function cargarTesoreros(){
+  var cont = document.getElementById('tes-lista');
+  var r = await sb.rpc('cb_lista_tesoreros');
+  if(r.error){ cont.innerHTML = '<span style="color:var(--red)">Falta actualizar la base: corre el archivo <b>04_tesoreria_cuadro.sql</b> en Supabase.</span>'; return; }
+  if(!r.data.length){ cont.textContent = 'Todavía no hay tesorero. Créalo arriba.'; return; }
+  cont.innerHTML = r.data.map(function(t){
+    var n = ((t.apellidos||'')+' '+(t.nombres||'')).trim();
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'+
+      '<span style="flex:1"><b>'+CB.esc(n)+'</b> · '+CB.esc(t.cedula||'')+'</span>'+
+      '<button class="action-btn" title="Restablecer contraseña" onclick="resetClave(\''+t.user_id+'\',\''+CB.esc(n).replace(/'/g,'')+'\')">🔑</button></div>';
+  }).join('');
+}
+async function crearTesorero(btn){
+  var ced = document.getElementById('tes-ced').value.trim(), nom = document.getElementById('tes-nom').value.trim(), ape = document.getElementById('tes-ape').value.trim();
+  var msg = document.getElementById('tes-msg');
+  if(!/^\d{10}$/.test(ced) || !nom || !ape){ msg.innerHTML = '<span style="color:var(--red)">Escribe la cédula (10 dígitos), nombres y apellidos.</span>'; return; }
+  btn.disabled = true;
+  var r = await sb.functions.invoke('crear-usuario',{body:{cedula:ced, nombres:nom.toUpperCase(), apellidos:ape.toUpperCase(), rol:'tesorero'}});
+  btn.disabled = false;
+  var err = r.error ? r.error.message : (r.data && r.data.error);
+  if(err){ msg.innerHTML = '<span style="color:var(--red)">No se pudo: '+CB.esc(err)+'</span>'; return; }
+  msg.innerHTML = '<span style="color:var(--green)">✅ Listo. Entra con usuario y contraseña <b>'+CB.esc(ced)+'</b> en el botón 💰 Tesorero del login.</span>';
+  ['tes-ced','tes-nom','tes-ape'].forEach(function(i){ document.getElementById(i).value=''; });
+  cargarTesoreros();
 }
 
 // Init fecha

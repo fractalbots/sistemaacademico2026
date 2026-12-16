@@ -6,6 +6,7 @@
     { "source": "/admin-web.html", "destination": "/sistema/admin-web.html", "permanent": false },
     { "source": "/docente.html", "destination": "/sistema/docente.html", "permanent": false },
     { "source": "/estudiante.html", "destination": "/sistema/estudiante.html", "permanent": false },
+    { "source": "/tesorero.html", "destination": "/sistema/tesorero.html", "permanent": false },
     { "source": "/sistema", "destination": "/sistema/login.html", "permanent": false },
     { "source": "/login", "destination": "/sistema/login.html", "permanent": false }
   ],

@@ -153,3 +153,43 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - El **sistema académico** vive en `/sistema/` (`/sistema/login.html`). Las direcciones viejas (`/login.html`, `/admin.html`, etc.) redirigen solas a `/sistema/…` (ver `vercel.json`).
 - El código fuente de la web está en `web/` (React + Vite). Para cambiar el diseño: `cd web && npm install && npm run build` y copiar el contenido de `web/dist` a la raíz. Los textos e imágenes se editan desde el panel *Página web* del sistema, sin compilar nada.
 - En Supabase → Authentication → URL Configuration agrega `https://TU-DOMINIO/sistema/login.html` en *Redirect URLs*.
+
+---
+
+## TESORERÍA + CUADRO FINAL (15 de diciembre de 2026)
+
+### Instalar
+> ✅ **Base de datos y función `crear-usuario` ya aplicadas el 16 de diciembre de 2026.** Solo hace falta publicar.
+1. Supabase → **SQL Editor** → **New query** → pega TODO `supabase/04_tesoreria_cuadro.sql` → **Run**. Al final sale una fila con todo en `true`. No borra nada.
+2. Supabase → **Edge Functions** → `crear-usuario` → reemplaza el código por `supabase/functions/crear-usuario/index.ts` → **Deploy**. (Solo cambia que ahora también puede crear tesoreros.)
+3. Publica los archivos del zip (hay archivos nuevos: `tesorero.html` y la carpeta `img/`).
+
+### Cuadro final de calificaciones (formato del colegio)
+- **Admin → Sábana Anual → 📋 Cuadro final del curso** o **📋 Cuadro final de TODOS los cursos** (una hoja por curso).
+- Es el mismo formato del "CUADRO DE CALIFICACIONES CORTO": logo, nombre del colegio, curso, año lectivo, jornada, materias en vertical con PF, COMPORTAMIENTO, PROM., OBSERVACIONES y firmas de rectora y secretario.
+- **PF** = promedio anual de la materia. Si la recuperó en el supletorio, queda en 7.00. Notas menores a 7 en rojo.
+- **OBSERVACIONES**: "PIERDE EL AÑO" (no aprobó el supletorio), "SUPLETORIO" (le falta rendirlo) o "INCOMPLETO" (faltan notas; en ese caso no sale el promedio).
+- **Comportamiento**: en la Sábana Anual hay una columna nueva **Comp.** para elegir A, B, C, D o E. Se guarda sola.
+- Jornada, rectora y secretario se cambian en **Documentos y certificados → Datos para las firmas**.
+
+### Tesorero
+- **Admin → 💰 Tesorería**: crear la cuenta del tesorero (cédula, nombres, apellidos). Usuario y contraseña inicial: su cédula; al entrar la primera vez debe crear una contraseña nueva.
+- El tesorero entra en el login con el botón **💰 Tesorero**, toca el **mes**, toca el **curso** y en cada alumno toca el botón rojo cuando paga (se vuelve verde "YA PAGÓ"). Para quitar un pago pide confirmación.
+- Puede ver "Solo los que faltan", imprimir la lista y ver **todo el año** del curso (✔/✘ por mes y cuántos meses debe).
+- El tesorero no puede ver notas ni datos personales: solo nombres, cédulas y pagos.
+- El admin también puede abrir el panel de pagos.
+
+---
+
+## AVISOS PARA PADRES Y ACTA DE COMPROMISO (16 de diciembre de 2026)
+> ✅ Base de datos ya aplicada (`supabase/05_actas_avisos.sql`).
+
+### Avisos de falta de pago
+- En el portal del estudiante (que también usa el representante) sale arriba un aviso con los meses que faltan por pagar, según lo que marcó el tesorero.
+- Está **apagado** al inicio para que no les salga a todos que deben. Se enciende en **Admin → 💰 Tesorería → Avisos de pago a los padres** cuando el tesorero ya haya marcado los pagos.
+
+### Acta de compromiso (nota menor a 7)
+- Si el estudiante tiene un trimestre completo con nota menor a 7, en su Inicio sale un aviso rojo con las materias y el botón **📝 Llenar el acta de compromiso**.
+- El acta ya viene llena con el nombre, cédula y curso del estudiante, el año lectivo, el lugar y la fecha. El representante solo escribe su nombre y cédula, elige si es padre, madre o representante legal, **firma con el dedo o el mouse**, marca "Me comprometo" y pulsa **Enviar**.
+- Le llega al admin en **Admin → 📝 Actas de compromiso** (con un número rojo de nuevas). Desde ahí se descarga el PDF con el mismo formato del colegio (escudos, texto, firma) y se marca como revisada.
+- Se pide una sola acta por trimestre. El representante también puede descargar su copia en PDF.
