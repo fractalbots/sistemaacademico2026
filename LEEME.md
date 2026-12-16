@@ -193,3 +193,19 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - El acta ya viene llena con el nombre, cédula y curso del estudiante, el año lectivo, el lugar y la fecha. El representante solo escribe su nombre y cédula, elige si es padre, madre o representante legal, **firma con el dedo o el mouse**, marca "Me comprometo" y pulsa **Enviar**.
 - Le llega al admin en **Admin → 📝 Actas de compromiso** (con un número rojo de nuevas). Desde ahí se descarga el PDF con el mismo formato del colegio (escudos, texto, firma) y se marca como revisada.
 - Se pide una sola acta por trimestre. El representante también puede descargar su copia en PDF.
+
+---
+
+## DISEÑO CLARO Y REUNIONES CON PADRES (16 de diciembre de 2026)
+> ✅ Base de datos ya aplicada (`supabase/06_reuniones.sql`).
+
+### Diseño
+- Todo el sistema (login, admin, docente, estudiante, tesorería) pasó a un diseño claro: menú blanco, letras de tamaño normal, un solo color de acento (el rojo del escudo) y sin degradados ni bandas.
+- El selector de rol del login (Estudiante, Profesor, Tesorero, Admin) ya no se encima: son 4 botones iguales.
+- El diseño está en `sistema/tema-web.css` y en el estilo de `sistema/login.html`.
+
+### Reuniones con padres
+- **Docente → Aula → 👪 Reuniones con padres:** elige curso, estudiante, fecha, hora, presencial o virtual (con enlace), motivo y si es **urgente**. Pulsa "Enviar citación".
+- El representante la ve arriba en el Inicio del portal del estudiante (en rojo si es urgente) y pulsa **Confirmo que asistiré** o **No puedo, pedir otra fecha** (puede escribir cuándo puede).
+- El docente ve la respuesta en "Mis reuniones" y la marca como realizada o la cancela.
+- El admin ve todas las reuniones en **Actas y reuniones**.

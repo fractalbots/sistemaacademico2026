@@ -280,7 +280,7 @@ select.form-input{cursor:pointer}
     <div class="nav-item" onclick="nav('estudiantes',this)"><span class="ni">🎓</span> Estudiantes</div>
     <div class="nav-item" onclick="nav('anio',this)"><span class="ni">📅</span> Año lectivo / Matrículas</div>
     <div class="nav-item" onclick="nav('tesoreria',this)"><span class="ni">💰</span> Tesorería</div>
-    <div class="nav-item" onclick="nav('actas',this)"><span class="ni">📝</span> Actas de compromiso <span id="actas-badge" style="display:none;margin-left:auto;background:#d9242d;color:#fff;border-radius:999px;font-size:.7rem;padding:1px 7px;font-weight:700"></span></div>
+    <div class="nav-item" onclick="nav('actas',this)"><span class="ni">📝</span> Actas y reuniones <span id="actas-badge" style="display:none;margin-left:auto;background:#d9242d;color:#fff;border-radius:999px;font-size:.7rem;padding:1px 7px;font-weight:700"></span></div>
   </div>
   <div class="nav-group">
     <div class="nav-label">Académico</div>
@@ -622,6 +622,8 @@ select.form-input{cursor:pointer}
       </div>
     </div>
     <div id="actas-lista"><div style="text-align:center;padding:28px;color:var(--text3)">⏳ Cargando…</div></div>
+    <div class="section-head" style="margin-top:28px"><div><h2 style="font-size:1.05rem">Reuniones con padres</h2><p>Citaciones que hicieron los docentes y la respuesta del representante</p></div></div>
+    <div id="reu-lista"><div style="text-align:center;padding:20px;color:var(--text3)">⏳ Cargando…</div></div>
   </div>
 
   <!-- ══ SELLO DEL COLEGIO ══ -->
@@ -942,13 +944,13 @@ function nav(id, el){
   var sec = document.getElementById('sec-'+id);
   if(sec) sec.classList.add('active');
   if(el) el.classList.add('active');
-  var T={dashboard:'Dashboard',docentes:'Docentes',estudiantes:'Estudiantes',calificaciones:'Calificaciones',sabana:'Sábana Anual',supletorio:'Supletorio',control:'Control de Notas',noticias:'Noticias',institucion:'Sello del colegio',anio:'Año lectivo / Matrículas',tesoreria:'Tesorería',actas:'Actas de compromiso'};
+  var T={dashboard:'Dashboard',docentes:'Docentes',estudiantes:'Estudiantes',calificaciones:'Calificaciones',sabana:'Sábana Anual',supletorio:'Supletorio',control:'Control de Notas',noticias:'Noticias',institucion:'Sello del colegio',anio:'Año lectivo / Matrículas',tesoreria:'Tesorería',actas:'Actas y reuniones'};
   if(id==='sabana' && !sabanaCargada){ sabanaCargada=true; loadSabanaCursos(); }
   if(id==='supletorio' && !supletorioCargado){ supletorioCargado=true; loadSupletorio(); }
   if(id==='institucion') cargarSelloPreview();
   if(id==='anio') prepararAnio();
   if(id==='tesoreria'){ cargarTesoreros(); document.getElementById('tes-avisos').checked = String((cfg||{}).avisos_pago||'').toLowerCase()==='si'; }
-  if(id==='actas') cargarActas();
+  if(id==='actas'){ cargarActas(); cargarReunionesAdmin(); }
   document.getElementById('page-title').textContent = T[id]||id;
   document.getElementById('bc-sub').textContent = T[id]||id;
   if(window.innerWidth < 768) closeSidebar();
@@ -2610,6 +2612,21 @@ async function cargarActas(){
         '<td>'+(a.estado==='revisada'?'<span style="color:var(--green);font-weight:700">Revisada</span>':'<span style="color:var(--red);font-weight:700">Nueva</span>')+'</td>'+
         '<td style="white-space:nowrap"><button class="action-btn" title="Ver / descargar PDF" onclick="actaPDFAdmin('+a.id+')">📄</button>'+
         (a.estado==='revisada'?'':'<button class="action-btn" title="Marcar como revisada" onclick="marcarActa('+a.id+')">✔️</button>')+'</td></tr>';
+    }).join('')+'</tbody></table></div></div>';
+}
+async function cargarReunionesAdmin(){
+  var cont = document.getElementById('reu-lista');
+  var r = await sb.from('reuniones').select('id,fecha,hora,modalidad,lugar,motivo,urgente,estado,respuesta,docente_nombre,estudiantes(profiles(nombres,apellidos),cursos(nombre))').order('fecha',{ascending:false}).limit(300);
+  if(r.error){ cont.innerHTML = '<div class="aviso aviso-err">'+CB.esc(r.error.message)+'</div>'; return; }
+  if(!r.data.length){ cont.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3)">Todavía no hay reuniones.</div>'; return; }
+  var E = {pendiente:['Esperando respuesta','#b54708'],confirmada:['Confirmó','#15803d'],otra_fecha:['Pide otra fecha','#b42318'],realizada:['Realizada','#475467'],cancelada:['Cancelada','#98a2b3']};
+  cont.innerHTML = '<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Curso</th><th>Estudiante</th><th>Docente</th><th>Motivo</th><th>Estado</th></tr></thead><tbody>'+
+    r.data.map(function(x){
+      var e = E[x.estado]||E.pendiente, est = x.estudiantes||{}, p = est.profiles||{};
+      return '<tr><td style="white-space:nowrap">'+CB.esc(x.fecha)+' '+CB.esc(String(x.hora).slice(0,5))+(x.urgente?' <b style="color:#b42318;font-size:.7rem">URGENTE</b>':'')+'</td>'+
+        '<td>'+CB.esc((est.cursos||{}).nombre||'')+'</td><td>'+CB.esc(((p.apellidos||'')+' '+(p.nombres||'')).trim())+'</td>'+
+        '<td>'+CB.esc(x.docente_nombre||'')+'</td><td>'+CB.esc(x.motivo)+'</td>'+
+        '<td><b style="color:'+e[1]+'">'+e[0]+'</b>'+(x.respuesta?'<br><small>“'+CB.esc(x.respuesta)+'”</small>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div></div>';
 }
 async function actaPDFAdmin(id){

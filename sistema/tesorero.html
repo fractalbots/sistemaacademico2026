@@ -14,10 +14,10 @@
    letras grandes, botones enormes, pocos pasos, colores claros. */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --granate:#64101f;--granate-2:#8f1a2e;--laton:#c49a3a;
-  --tinta:#1f1a1d;--tiza:#f1f2f0;--hoja:#fff;--linea:#cfd4d1;--gris:#4f5554;
+  --granate:#b3202a;--granate-2:#8f1820;--laton:#c49a3a;
+  --tinta:#1d2330;--tiza:#f5f6f8;--hoja:#fff;--linea:#d0d5dd;--gris:#475467;
   --verde:#1d7a43;--verde-claro:#e3f4e9;--rojo:#b3261e;--rojo-claro:#fdecea;
-  --f-display:'Fraunces',Georgia,serif;
+  --f-display:'Manrope',system-ui,sans-serif;
   --f-text:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
 html{font-size:20px}
@@ -25,12 +25,12 @@ body{font-family:var(--f-text);background:var(--tiza);color:var(--tinta);line-he
 button{font-family:inherit;cursor:pointer}
 :focus-visible{outline:4px solid var(--laton);outline-offset:3px}
 
-header{background:var(--granate);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+header{background:#fff;color:var(--tinta);border-bottom:1px solid var(--linea);padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header img{width:48px;height:48px;object-fit:contain}
 header .t{flex:1;min-width:200px}
 header h1{font-family:var(--f-display);font-size:1.35rem;font-weight:700;line-height:1.1}
-header p{font-size:.9rem;opacity:.85}
-.btn-salir{background:#fff;color:var(--granate);border:0;border-radius:12px;font-size:1rem;font-weight:700;padding:12px 20px}
+header p{font-size:.9rem;color:var(--gris)}
+.btn-salir{background:#fff;color:var(--tinta);border:2px solid var(--linea);border-radius:12px;font-size:1rem;font-weight:700;padding:12px 20px}
 
 main{max-width:980px;margin:0 auto;padding:22px 16px 80px}
 .paso{background:var(--hoja);border:2px solid var(--linea);border-radius:18px;padding:20px;margin-bottom:18px}

@@ -28,14 +28,14 @@
     var st = document.createElement('style'); st.id = 'padres-css';
     st.textContent =
       '#avisos-padres{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}' +
-      '.ap-card{display:flex;gap:14px;align-items:flex-start;border-radius:14px;padding:16px 18px;border:1px solid}' +
-      '.ap-card .ap-ic{font-size:1.6rem;line-height:1}' +
-      '.ap-card h3{font-size:1rem;margin-bottom:4px}.ap-card p{font-size:.88rem;line-height:1.5}' +
-      '.ap-rojo{background:#fdecea;border-color:#f3b8b3;color:#7a1712}' +
-      '.ap-ambar{background:#fff6e5;border-color:#f1d08f;color:#6b4300}' +
-      '.ap-verde{background:#e8f6ee;border-color:#a9d9bd;color:#165c35}' +
-      '.ap-btn{margin-top:10px;border:0;border-radius:10px;padding:11px 18px;font-weight:700;font-size:.9rem;cursor:pointer;background:#8f1a2e;color:#fff}' +
-      '.ap-btn.sec{background:#fff;color:#1f1a1d;border:1px solid #c9ccca}' +
+      '.ap-card{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:14px 16px;border:1px solid}' +
+      '.ap-card .ap-ic{font-size:1.25rem;line-height:1.3}' +
+      '.ap-card h3{font-size:.95rem;font-weight:800;margin-bottom:3px}.ap-card p{font-size:.86rem;line-height:1.5}' +
+      '.ap-rojo{background:#fef3f2;border-color:#fecdca;color:#7a271a}' +
+      '.ap-ambar{background:#fffaeb;border-color:#fedf89;color:#7a2e0e}' +
+      '.ap-verde{background:#f6fef9;border-color:#abefc6;color:#05603a}' +
+      '.ap-btn{margin-top:10px;border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:.86rem;cursor:pointer;background:#b3202a;color:#fff}' +
+      '.ap-btn.sec{background:#fff;color:#344054;border:1px solid #d0d5dd}' +
       '.ap-velo{position:fixed;inset:0;background:rgba(15,12,13,.6);z-index:400;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px}' +
       '.ap-modal{background:#fff;color:#1f1a1d;border-radius:16px;max-width:760px;width:100%;padding:24px 26px;font-size:.92rem;line-height:1.55}' +
       '.ap-modal h2{font-size:1.15rem;text-align:center;margin:6px 0 14px}' +
@@ -69,8 +69,61 @@
     var cfg0 = await CB.cargarConfig(sb); ctx.amie = cfg0.amie;
     if (!ctx.periodo) ctx.periodo = CB.periodo();
     var c = contenedor(); c.innerHTML = '';
-    await Promise.all([avisoActa(c), avisoPagos(c)]);
+    var cR = document.createElement('div'), cA = document.createElement('div'), cP = document.createElement('div');
+    [cR, cA, cP].forEach(function (x) { x.style.display = 'contents'; c.appendChild(x); });
+    await Promise.all([avisoReuniones(cR), avisoActa(cA), avisoPagos(cP)]);
   };
+
+  /* ---------- 0. Reuniones citadas por los docentes ---------- */
+  function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function fechaReu(f, h) {
+    var d = new Date(f + 'T' + (h || '00:00'));
+    var t = d.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+    return t.charAt(0).toUpperCase() + t.slice(1) + (h ? ', a las ' + String(h).slice(0, 5) : '');
+  }
+  async function avisoReuniones(c) {
+    var r = await sb.from('reuniones').select('id,docente_nombre,materia,fecha,hora,modalidad,lugar,motivo,urgente,estado,respuesta')
+      .eq('estudiante_id', ctx.estudianteId).gte('fecha', hoyISO()).in('estado', ['pendiente', 'confirmada', 'otra_fecha', 'cancelada'])
+      .order('fecha').order('hora');
+    if (r.error) return;
+    c.innerHTML = '';
+    r.data.forEach(function (x) {
+      var div = document.createElement('div');
+      var cls = x.estado === 'cancelada' ? 'ap-verde' : x.estado === 'confirmada' ? 'ap-verde' : (x.urgente ? 'ap-rojo' : 'ap-ambar');
+      if (x.estado === 'cancelada') div.style.opacity = '.75';
+      div.className = 'ap-card ' + cls;
+      var lugar = x.modalidad === 'Virtual'
+        ? 'Virtual' + (x.lugar ? ': <a href="' + esc(/^https?:\/\//i.test(x.lugar) ? x.lugar : '#') + '" target="_blank" rel="noopener">' + esc(x.lugar) + '</a>' : '')
+        : esc(x.lugar || 'En el colegio');
+      var cab = x.estado === 'cancelada' ? 'Reunión cancelada' :
+        (x.urgente ? 'Reunión URGENTE con el docente' : 'Reunión con el docente');
+      var pie = '';
+      if (x.estado === 'pendiente') pie =
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ap-btn" data-a="si">✔ Confirmo que asistiré</button>' +
+        '<button class="ap-btn sec" data-a="no">📆 No puedo, pedir otra fecha</button></div>';
+      else if (x.estado === 'confirmada') pie = '<p style="margin-top:6px"><b>✔ Usted confirmó su asistencia.</b> <a href="#" data-a="no">¿Ya no puede asistir?</a></p>';
+      else if (x.estado === 'otra_fecha') pie = '<p style="margin-top:6px"><b>Usted pidió otra fecha.</b> El docente le enviará una nueva citación.</p>';
+      div.innerHTML = '<div class="ap-ic">' + (x.estado === 'cancelada' ? '🗓️' : '👪') + '</div><div style="flex:1"><h3>' + cab + '</h3>' +
+        '<p><b>' + esc(fechaReu(x.fecha, x.hora)) + '</b> · ' + lugar + '</p>' +
+        '<p>Docente: ' + esc(x.docente_nombre || '') + (x.materia ? ' (' + esc(x.materia) + ')' : '') + '</p>' +
+        '<p>Motivo: ' + esc(x.motivo) + '</p>' + (x.estado === 'cancelada' ? '' : pie) + '</div>';
+      c.appendChild(div);
+      div.querySelectorAll('[data-a]').forEach(function (b) {
+        b.onclick = async function (ev) {
+          ev.preventDefault();
+          var estado = b.getAttribute('data-a') === 'si' ? 'confirmada' : 'otra_fecha', msg = null;
+          if (estado === 'otra_fecha') {
+            msg = prompt('Escriba qué días u horas puede asistir (opcional):', '');
+            if (msg === null) return;
+          }
+          b.disabled = true;
+          var rr = await sb.rpc('cb_responder_reunion', { p_id: x.id, p_estado: estado, p_respuesta: msg });
+          if (rr.error) { b.disabled = false; alert('No se pudo enviar: ' + rr.error.message); return; }
+          avisoReuniones(c);
+        };
+      });
+    });
+  }
 
   /* ---------- 1. Pagos ---------- */
   async function avisoPagos(c) {

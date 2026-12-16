@@ -198,7 +198,7 @@
     var r = await F2.sb.from('docente_materia_curso').select('id,materia_id,curso_id,materias(id,nombre),cursos(id,nombre,orden)')
       .eq('docente_id', u.id).eq('activo', true);
     F2.asig = (r.data || []).sort(function (a, b) { return (a.cursos.orden - b.cursos.orden) || a.materias.nombre.localeCompare(b.materias.nombre); });
-    agregarGrupo('Aula', [['f2-asis', '✅', 'Tomar asistencia'], ['f2-mihor', '🗓️', 'Mi horario'], ['f2-cal', '📅', 'Calendario']]);
+    agregarGrupo('Aula', [['f2-asis', '✅', 'Tomar asistencia'], ['f2-reu', '👪', 'Reuniones con padres'], ['f2-mihor', '🗓️', 'Mi horario'], ['f2-cal', '📅', 'Calendario']]);
     agregarSeccion('f2-asis',
       '<div class="f2-head"><div><h2>✅ Asistencia</h2><p>Marca a cada estudiante: P presente · A atraso · F falta · J falta justificada</p></div></div>' +
       '<div class="f2-card f2-row">' +
@@ -213,7 +213,102 @@
     seccionCalendario('f2-cal');
     ACCION['f2-asis'] = function () { if (!F2.cargado.asis) { F2.cargado.asis = 1; F2.cargarAsistencia(); } };
     ACCION['f2-mihor'] = horarioDocente;
+    seccionReuniones();
   }
+
+  /* ---------- Reuniones con los padres (docente) ---------- */
+  var REU_EST = { pendiente: ['Esperando respuesta', '#b54708', '#fffaeb'], confirmada: ['Confirmó asistencia', '#15803d', '#ecfdf3'],
+    otra_fecha: ['Pide otra fecha', '#b42318', '#fef3f2'], realizada: ['Realizada', '#475467', '#f2f4f7'], cancelada: ['Cancelada', '#98a2b3', '#f9fafb'] };
+  F2.REU_EST = REU_EST;
+  function fechaReu(f, h) {
+    var d = new Date(f + 'T' + (h || '00:00'));
+    return d.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' }) + (h ? ', ' + String(h).slice(0, 5) : '');
+  }
+  F2.fechaReu = fechaReu;
+  function seccionReuniones() {
+    var cursos = {}; F2.asig.forEach(function (a) { cursos[a.curso_id] = a.cursos.nombre; });
+    agregarSeccion('f2-reu',
+      '<div class="f2-head"><div><h2>👪 Reuniones con padres</h2><p>Cite al representante. Le aparece al entrar al portal del estudiante y puede confirmar o pedir otra fecha.</p></div></div>' +
+      '<div class="f2-card"><h3>Nueva citación</h3>' +
+      '<div class="f2-row" style="margin-top:8px">' +
+      '<div style="min-width:150px"><label>Curso</label><select class="f2-in" id="f2-r-curso" onchange="F2.reuEstudiantes()">' +
+      Object.keys(cursos).map(function (id) { return '<option value="' + id + '">' + esc(cursos[id]) + '</option>'; }).join('') + '</select></div>' +
+      '<div style="flex:1;min-width:220px"><label>Estudiante</label><select class="f2-in" id="f2-r-est"><option value="">Cargando…</option></select></div>' +
+      '<div><label>Fecha</label><input type="date" class="f2-in" id="f2-r-fecha" min="' + hoy() + '" value="' + hoy() + '"/></div>' +
+      '<div><label>Hora</label><input type="time" class="f2-in" id="f2-r-hora" value="07:30"/></div></div>' +
+      '<div class="f2-row" style="margin-top:10px">' +
+      '<div><label>Modalidad</label><select class="f2-in" id="f2-r-mod" onchange="F2.reuLugar()"><option>Presencial</option><option>Virtual</option></select></div>' +
+      '<div style="flex:1;min-width:220px"><label id="f2-r-lugar-l">Lugar</label><input class="f2-in" id="f2-r-lugar" value="Colegio — sala de profesores" maxlength="200"/></div>' +
+      '<div style="flex:2;min-width:260px"><label>Motivo</label><input class="f2-in" id="f2-r-motivo" maxlength="400" placeholder="Ej.: bajo rendimiento en Matemáticas, comportamiento, faltas"/></div></div>' +
+      '<div class="f2-row" style="margin-top:12px;align-items:center;justify-content:space-between">' +
+      '<label style="display:flex;gap:8px;align-items:center;font-size:.86rem;cursor:pointer"><input type="checkbox" id="f2-r-urg" checked style="width:17px;height:17px"/> <b style="color:#b42318">Urgente</b> (sale en rojo al representante)</label>' +
+      '<button class="f2-btn" id="f2-r-btn" onclick="F2.crearReunion(this)">📨 Enviar citación</button></div>' +
+      '<div id="f2-r-msg" class="f2-aviso"></div></div>' +
+      '<div class="f2-card"><h3>Mis reuniones</h3><div id="f2-r-lista" style="margin-top:8px"><div class="f2-vacio">⏳ Cargando…</div></div></div>');
+    ACCION['f2-reu'] = function () { if (!F2.cargado.reu) { F2.cargado.reu = 1; F2.reuEstudiantes(); } F2.listarReuniones(); };
+  }
+  F2.reuLugar = function () {
+    var v = $('f2-r-mod').value === 'Virtual';
+    $('f2-r-lugar-l').textContent = v ? 'Enlace (Zoom, Meet, Teams)' : 'Lugar';
+    $('f2-r-lugar').value = v ? '' : 'Colegio — sala de profesores';
+    $('f2-r-lugar').placeholder = v ? 'https://meet.google.com/...' : '';
+  };
+  F2.reuEstudiantes = async function () {
+    var sel = $('f2-r-est'), cid = $('f2-r-curso').value;
+    if (!cid) { sel.innerHTML = '<option value="">No tiene cursos asignados</option>'; return; }
+    sel.innerHTML = '<option value="">Cargando…</option>';
+    var re = await F2.sb.from('estudiantes').select('id,estado,activo,profiles(nombres,apellidos)').eq('curso_id', cid);
+    var l = (re.data || []).filter(function (e) { return e.activo !== false && (e.estado || 'activo') === 'activo'; })
+      .sort(function (x, y) { return nombre(x.profiles).localeCompare(nombre(y.profiles), 'es'); });
+    sel.innerHTML = '<option value="">— Elija el estudiante —</option>' + l.map(function (e) { return '<option value="' + e.id + '">' + esc(nombre(e.profiles)) + '</option>'; }).join('');
+  };
+  F2.crearReunion = async function (btn) {
+    var est = $('f2-r-est').value, fecha = $('f2-r-fecha').value, hora = $('f2-r-hora').value, motivo = $('f2-r-motivo').value.trim();
+    if (!est) return aviso('f2-r-msg', 'Elija el estudiante.');
+    if (!fecha || fecha < hoy()) return aviso('f2-r-msg', 'Elija una fecha de hoy en adelante.');
+    if (!hora) return aviso('f2-r-msg', 'Elija la hora.');
+    if (motivo.length < 3) return aviso('f2-r-msg', 'Escriba el motivo de la reunión.');
+    var cid = Number($('f2-r-curso').value);
+    var mats = F2.asig.filter(function (a) { return a.curso_id === cid; }).map(function (a) { return a.materias.nombre; });
+    if (!F2.miNombre) { var rp = await F2.sb.from('profiles').select('nombres,apellidos').eq('id', F2.uid).maybeSingle(); F2.miNombre = rp.data ? ((rp.data.nombres || '') + ' ' + (rp.data.apellidos || '')).trim() : ''; }
+    btn.disabled = true;
+    var r = await F2.sb.from('reuniones').insert({
+      estudiante_id: Number(est), periodo: CB.periodo(), fecha: fecha, hora: hora, modalidad: $('f2-r-mod').value,
+      lugar: $('f2-r-lugar').value.trim() || null, motivo: motivo, urgente: $('f2-r-urg').checked,
+      docente_nombre: F2.miNombre, materia: mats.join(', ')
+    });
+    btn.disabled = false;
+    if (r.error) return aviso('f2-r-msg', faltaTabla(r.error));
+    aviso('f2-r-msg', '✔ Citación enviada. El representante la verá al entrar al portal del estudiante.', true);
+    $('f2-r-motivo').value = ''; $('f2-r-est').value = '';
+    F2.listarReuniones();
+  };
+  F2.listarReuniones = async function () {
+    var c = $('f2-r-lista'); if (!c) return;
+    var r = await F2.sb.from('reuniones').select('id,fecha,hora,modalidad,lugar,motivo,urgente,estado,respuesta,estudiante_id,estudiantes(profiles(nombres,apellidos),cursos(nombre))')
+      .eq('docente_id', F2.uid).order('fecha', { ascending: false }).order('hora', { ascending: false }).limit(200);
+    if (r.error) { c.innerHTML = '<div class="f2-vacio">' + esc(faltaTabla(r.error)) + '</div>'; return; }
+    if (!r.data.length) { c.innerHTML = '<div class="f2-vacio">Todavía no ha citado a ningún representante.</div>'; return; }
+    c.innerHTML = '<div class="f2-tw"><table class="f2-t"><thead><tr><th>Fecha</th><th>Estudiante</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      r.data.map(function (x) {
+        var e = REU_EST[x.estado] || REU_EST.pendiente, est = x.estudiantes || {};
+        var abierta = ['pendiente', 'confirmada', 'otra_fecha'].indexOf(x.estado) >= 0;
+        return '<tr><td style="white-space:nowrap">' + esc(fechaReu(x.fecha, x.hora)) + (x.urgente ? ' <b style="color:#b42318;font-size:.72rem">URGENTE</b>' : '') +
+          '<br><small style="color:#667085">' + esc(x.modalidad + (x.lugar ? ' · ' + x.lugar : '')) + '</small></td>' +
+          '<td>' + esc(nombre(est.profiles)) + '<br><small style="color:#667085">' + esc((est.cursos || {}).nombre || '') + '</small></td>' +
+          '<td>' + esc(x.motivo) + '</td>' +
+          '<td><span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:.74rem;font-weight:700;color:' + e[1] + ';background:' + e[2] + '">' + e[0] + '</span>' +
+          (x.respuesta ? '<br><small style="color:#344054">“' + esc(x.respuesta) + '”</small>' : '') + '</td>' +
+          '<td style="white-space:nowrap">' + (abierta ? '<button class="f2-btn sec sm" title="Marcar como realizada" onclick="F2.estadoReunion(' + x.id + ',\'realizada\')">✔ Realizada</button> ' +
+            '<button class="f2-btn del sm" title="Cancelar" onclick="F2.estadoReunion(' + x.id + ',\'cancelada\')">✖</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  };
+  F2.estadoReunion = async function (id, estado) {
+    if (estado === 'cancelada' && !confirm('¿Cancelar esta reunión? El representante verá que se canceló.')) return;
+    var r = await F2.sb.from('reuniones').update({ estado: estado }).eq('id', id).select('id');
+    if (r.error || !r.data.length) { alert('No se pudo: ' + (r.error ? r.error.message : 'sin permiso')); return; }
+    F2.listarReuniones();
+  };
   var asisEstado = {}, asisEsts = [];
   F2.cargarAsistencia = async function () {
     var lista = $('f2-a-lista');
