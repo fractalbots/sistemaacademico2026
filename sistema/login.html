@@ -504,42 +504,42 @@ async function handleLogin(e) {
   btn.disabled     = true;
 
   try {
-    // Con cédula: la función "ingresar" busca la cuenta (aunque tenga correo registrado).
-    // Con correo: se entra directo.
-    let authData;
-    if (rawUser.includes('@')) {
-      const r = await sb.auth.signInWithPassword({ email: rawUser, password });
-      if (r.error) { showError('Usuario o contraseña incorrectos. Verifica tus datos.'); return; }
-      authData = r.data;
+    // Con cédula: la función "ingresar" abre la sesión y devuelve roles y perfil
+    // en una sola llamada. Con correo (admin): se entra directo.
+    let uid, rolList, perfil, est;
+    const conTiempo = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('tiempo')), ms))]);
+    const esCedula = !rawUser.includes('@');
+    let directo = null;
+    if (!esCedula) {
+      directo = await conTiempo(sb.auth.signInWithPassword({ email: rawUser, password }), 20000);
+      if (directo.error) { showError('Usuario o contraseña incorrectos. Verifica tus datos.'); return; }
+    } else if (currentRole === 'estudiante') {
+      // La mayoría de estudiantes no tiene correo registrado: se intenta directo primero.
+      const d1 = await conTiempo(sb.auth.signInWithPassword({ email: rawUser + '@charlesbabbage.edu.ec', password }), 20000);
+      if (!d1.error) directo = d1;
+    }
+    if (directo) {
+      uid = directo.data.user.id;
+      const [r1, r2, r3] = await conTiempo(Promise.all([
+        sb.from('user_roles').select('rol').eq('user_id', uid),
+        sb.from('profiles').select('cedula,correo,clave_cambiada').eq('id', uid).maybeSingle(),
+        sb.from('estudiantes').select('activo,estado').eq('user_id', uid).maybeSingle(),
+      ]), 20000);
+      rolList = (r1.data || []).map(r => r.rol); perfil = r2.data; est = r3.data;
     } else {
-      // Primero directo (cuentas sin correo registrado); si no, la función busca la cuenta por cédula.
-      const d1 = await sb.auth.signInWithPassword({ email: rawUser + '@charlesbabbage.edu.ec', password });
-      if (!d1.error) { authData = d1.data; }
-      else {
-      const r = await sb.functions.invoke('ingresar', { body: { usuario: rawUser, password } });
-      if (r.error || !r.data || !r.data.access_token) {
-        showError(/^\d+$/.test(rawUser) ? 'Cédula o contraseña incorrectas. Verifica tus datos.' : 'Escribe tu número de cédula (solo números).');
-        return;
-      }
-      const s2 = await sb.auth.setSession({ access_token: r.data.access_token, refresh_token: r.data.refresh_token });
-      if (s2.error || !s2.data.user) { showError('No se pudo abrir la sesión. Intenta nuevamente.'); return; }
-      authData = s2.data;
-      }
+      if (!/^\d{6,13}$/.test(rawUser)) { showError('Escribe tu número de cédula (solo números).'); return; }
+      const r = await conTiempo(sb.functions.invoke('ingresar', { body: { usuario: rawUser, password } }), 25000);
+      if (r.error || !r.data || !r.data.session) { showError('Cédula o contraseña incorrectas. Verifica tus datos.'); return; }
+      // Se guarda la sesión tal como la guarda Supabase; las páginas del sistema la leen de ahí.
+      localStorage.setItem('sb-lesomndhkrihswsxmbom-auth-token', JSON.stringify(r.data.session));
+      uid = r.data.session.user.id; rolList = r.data.roles || []; perfil = r.data.perfil; est = r.data.estudiante;
     }
 
-    // Verificar roles del usuario
-    const { data: roles, error: rolesError } = await sb
-      .from('user_roles')
-      .select('rol')
-      .eq('user_id', authData.user.id);
-
-    if (rolesError || !roles || roles.length === 0) {
+    if (!rolList.length) {
       showError('No tienes un rol asignado. Contacta al administrador.');
       await sb.auth.signOut();
       return;
     }
-
-    const rolList = roles.map(r => r.rol);
 
     // Rol de destino (admin tiene prioridad)
     let destino = null;
@@ -547,7 +547,6 @@ async function handleLogin(e) {
     else if (rolList.includes('docente')) destino = 'docente.html';
     else if (rolList.includes('tesorero')) destino = 'tesorero.html';
     else if (rolList.includes('estudiante')) {
-      const { data: est } = await sb.from('estudiantes').select('activo,estado').eq('user_id', authData.user.id).maybeSingle();
       if (!est || est.activo === false) {
         const motivo = est && est.estado === 'graduado' ? 'Ya te graduaste: tu cuenta está cerrada.' : 'Tu matrícula está inactiva. Acércate a secretaría.';
         showError(motivo);
@@ -563,7 +562,6 @@ async function handleLogin(e) {
     }
 
     // ¿Debe cambiar la contraseña? (primer ingreso, o sigue usando su cédula)
-    const { data: perfil } = await sb.from('profiles').select('cedula,correo,clave_cambiada').eq('id', authData.user.id).maybeSingle();
     const usaCedula = perfil && perfil.cedula && password === perfil.cedula;
     if (perfil && (perfil.clave_cambiada === false || usaCedula)) {
       mostrarCambioClave(destino, perfil, rolList.includes('estudiante') && !rolList.includes('docente'));
@@ -572,7 +570,8 @@ async function handleLogin(e) {
     window.location.href = destino;
 
   } catch(err) {
-    showError('Error de conexión. Intenta nuevamente.');
+    console.error(err);
+    showError(err && err.message === 'tiempo' ? 'El sistema tardó demasiado en responder. Revisa tu internet e intenta otra vez.' : 'Error de conexión. Intenta nuevamente.');
   } finally {
     btn.textContent  = 'Ingresar';
     btn.style.opacity = '1';

@@ -37,7 +37,24 @@ Deno.serve(async (req) => {
     }
     const { data, error } = await publico().auth.signInWithPassword({ email, password });
     if (error || !data.session) return json({ error: "Usuario o contraseña incorrectos" }, 401);
-    return json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
+    // Devuelve también roles, perfil y estado del estudiante: el navegador no
+    // necesita hacer más consultas antes de entrar (más rápido y sin trabarse).
+    const sb = admin();
+    const uid = data.session.user.id;
+    const [r1, r2, r3] = await Promise.all([
+      sb.from("user_roles").select("rol").eq("user_id", uid),
+      sb.from("profiles").select("cedula,correo,clave_cambiada").eq("id", uid).maybeSingle(),
+      sb.from("estudiantes").select("activo,estado").eq("user_id", uid).maybeSingle(),
+    ]);
+    const ses = data.session;
+    return json({
+      access_token: ses.access_token, refresh_token: ses.refresh_token,
+      session: { access_token: ses.access_token, refresh_token: ses.refresh_token, expires_in: ses.expires_in,
+        expires_at: ses.expires_at, token_type: ses.token_type, user: ses.user },
+      roles: (r1.data || []).map((x: { rol: string }) => x.rol),
+      perfil: r2.data || null,
+      estudiante: r3.data || null,
+    });
   } catch (err) {
     console.error(err);
     return json({ error: "Error interno" }, 500);
