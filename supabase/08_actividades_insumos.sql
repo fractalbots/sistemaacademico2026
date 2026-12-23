@@ -139,7 +139,11 @@ begin
                                           and d.curso_id = p_act.curso_id and coalesce(d.activo, true))
                            then c.docente_id else auth.uid() end
    where c.estudiante_id = any(p_estudiantes) and c.materia_id = p_act.materia_id
-     and c.trimestre = p_act.trimestre and c.periodo = p_act.periodo;
+     and c.trimestre = p_act.trimestre and c.periodo = p_act.periodo
+     -- si ya pasó a otro curso, el docente anterior no le devuelve la fila
+     and (c.curso_id = p_act.curso_id
+          or exists (select 1 from public.estudiantes e
+                     where e.id = c.estudiante_id and e.curso_id = p_act.curso_id));
 
   insert into public.calificaciones (estudiante_id, materia_id, curso_id, docente_id, trimestre, periodo)
   select n.estudiante_id, p_act.materia_id, p_act.curso_id, auth.uid(), p_act.trimestre, p_act.periodo
