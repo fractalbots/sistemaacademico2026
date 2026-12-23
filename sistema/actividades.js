@@ -3,7 +3,7 @@
    El docente abre un insumo, crea las actividades que quiera (título y
    fecha se ponen solos y se pueden cambiar) y escribe las notas. Se
    guardan solas y la base pasa el promedio al insumo.
-   Necesita: comun.js y supabase/08_actividades_insumos.sql
+   Necesita: comun.js y supabase/09_actividades_insumos.sql
    ===================================================================== */
 (function (global) {
   'use strict';

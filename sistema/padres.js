@@ -129,7 +129,7 @@
   async function avisoPagos(c) {
     var cfg = await CB.cargarConfig(sb);
     if (String(cfg.avisos_pago || '').toLowerCase() !== 'si') return;
-    var r = await sb.from('pagos').select('mes').eq('estudiante_id', ctx.estudianteId).eq('periodo', ctx.periodo);
+    var r = await sb.from('pagos').select('mes').eq('estudiante_id', ctx.estudianteId).eq('periodo', ctx.periodo).eq('concepto', 'pension');
     if (r.error) return;
     var pagados = (r.data || []).map(function (x) { return x.mes; });
     var deben = mesesVencidos().filter(function (m) { return pagados.indexOf(m) < 0; });
