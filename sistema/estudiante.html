@@ -204,6 +204,15 @@ table.main-table tbody td{padding:0;vertical-align:middle}
 .profe-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:20px;background:rgba(184,146,42,.08);border:1px solid rgba(184,146,42,.2);font-size:.75rem;color:var(--text2);margin-bottom:14px}
 .pc-avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:#fff}
 
+/* actividades dentro de cada insumo */
+.act-lista{list-style:none;margin:0 0 8px;padding:2px 0 4px 10px;border-left:2px solid var(--border)}
+.act-lista li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0;font-size:.78rem;color:var(--text2)}
+.act-tit{min-width:0;overflow-wrap:anywhere}
+.act-tit small{display:block;color:var(--text3);font-size:.7rem}
+.act-nota{font-weight:700;white-space:nowrap;color:var(--text)}
+.act-nota.baja{color:var(--orange)}
+.act-nota.pend{font-weight:400;color:var(--text3)}
+
 /* badge */
 .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:600}
 .badge-green{background:rgba(22,163,74,.1);color:var(--green)}
@@ -229,6 +238,8 @@ table.main-table tbody td{padding:0;vertical-align:middle}
   .hamburger{display:block}
   .alerts-row{grid-template-columns:1fr}
   .detail-grid{grid-template-columns:1fr}
+  /* el desglose cabe en la pantalla aunque la tabla se deslice de lado */
+  .detail-inner{position:sticky;left:0;width:calc(100vw - 34px);box-sizing:border-box;padding-left:14px!important;padding-right:14px!important}
   .welcome-banner{padding:20px}
   .grades-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .section-header{flex-direction:column;align-items:flex-start}
@@ -344,7 +355,7 @@ table.main-table tbody td{padding:0;vertical-align:middle}
     <div class="section-header">
       <div>
         <h2>Mis Calificaciones</h2>
-        <p>Haz clic en una materia para ver el desglose por insumos · Fórmula: (Prom. Insumos × 80%) + (Prueba × 20%)</p>
+        <p>Haz clic en una materia para ver cada insumo con sus actividades · Fórmula: (Prom. Insumos × 80%) + (Prueba × 20%)</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <select class="per-sel" id="per-sel" onchange="cambiarPeriodo(this.value)"></select>
@@ -391,6 +402,7 @@ const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
 var estudianteId = null;
 var cursoId = null;
+var actividadesMap = {}; // 'materia-trimestre' -> actividades de los insumos
 var materiasData = []; // [{materia, docente, notas: {1:{...}, 2:{...}, 3:{...}}}]
 
 // DATE
@@ -518,6 +530,15 @@ async function cargarCalificaciones(){
   if(rn.error) rn = await sb.from('calificaciones').select('*').eq('estudiante_id', estudianteId); // base sin actualizar
 
   // Curso de ese año: el actual, o el de las notas
+  // Actividades de cada insumo: la base solo entrega las suyas y sus propias notas
+  var ract = await sb.from('actividades').select('id,materia_id,trimestre,insumo,titulo,fecha,actividad_notas(nota)')
+    .eq('periodo', periodoSel).eq('actividad_notas.estudiante_id', estudianteId).order('fecha').order('id');
+  actividadesMap = {};
+  (ract.data||[]).forEach(function(a){
+    var k = a.materia_id+'-'+a.trimestre;
+    (actividadesMap[k] = actividadesMap[k] || []).push(a);
+  });
+
   var cursoDelAnio = actual ? cursoId : ((rn.data||[])[0] ? rn.data[0].curso_id : null);
   var rm = cursoDelAnio ? await sb.from('docente_materia_curso').select(
     'materias(id,nombre,icono), profiles(nombres,apellidos)'
@@ -672,9 +693,9 @@ function renderGradesTable(){
             '<div>Docente: <strong>'+docenteName+'</strong></div>'+
           '</div>'+
           '<div class="detail-grid">'+
-            trimDetailCard(md.notas[1],'Trimestre 1','closed')+
-            trimDetailCard(md.notas[2],'Trimestre 2','open')+
-            trimDetailCard(md.notas[3],'Trimestre 3','future')+
+            trimDetailCard(md.notas[1],actividadesMap[md.materia.id+'-1'],'Trimestre 1','closed')+
+            trimDetailCard(md.notas[2],actividadesMap[md.materia.id+'-2'],'Trimestre 2','open')+
+            trimDetailCard(md.notas[3],actividadesMap[md.materia.id+'-3'],'Trimestre 3','future')+
           '</div>'+
         '</div>'+
       '</td>';
@@ -702,26 +723,40 @@ function promFinalHTML(val, nTrim, supl){
     '</div>';
 }
 
-function trimDetailCard(nota, title, status){
+// Lista de actividades de un insumo, debajo de su nota
+function actividadesHTML(acts, insumo){
+  var lista = (acts||[]).filter(function(a){ return a.insumo===insumo; });
+  if(!lista.length) return '';
+  return '<ul class="act-lista">'+lista.map(function(a){
+    var n = CB.num((a.actividad_notas[0]||{}).nota);
+    var f = a.fecha.split('-');
+    return '<li><span class="act-tit">'+CB.esc(a.titulo)+'<small>'+f[2]+'/'+f[1]+'/'+f[0]+'</small></span>'+
+      '<span class="act-nota '+(n===null?'pend':n<7?'baja':'')+'">'+(n===null?'Sin nota':n.toFixed(2))+'</span></li>';
+  }).join('')+'</ul>';
+}
+
+function trimDetailCard(nota, acts, title, status){
   var et = CB.estadoTrim(nota);
   var lbl = et.estado==='ok' ? 'Completo' : (et.estado==='incompleto' ? 'Incompleto' : 'Sin notas');
   var stc = et.estado==='ok' ? 'open' : (et.estado==='incompleto' ? 'future' : 'closed');
   var head = '<div class="tdc-header"><div class="tdc-title">'+title+'</div><div class="tdc-status '+stc+'">'+lbl+'</div></div>';
-  if(et.estado==='sin'){
+  if(et.estado==='sin' && !(acts||[]).length){
     return '<div class="trim-detail-card">'+head+'<div class="tdc-body"><div class="tdc-total empty">Sin calificaciones aún</div></div></div>';
   }
   var vc=function(v){return v===null?'':(v>=7?'pass':v>=5?'sup':'');};
   var f=function(v){return v===null?'—':v.toFixed(2);};
+  nota = nota || {};
   var i1=CB.num(nota.insumo1), i2=CB.num(nota.insumo2), i3=CB.num(nota.insumo3), i4=CB.num(nota.insumo4), pr=CB.num(nota.prueba);
   var fila=function(l,v){ return '<div class="tdc-row"><span class="tr-label">'+l+'</span><span class="tr-val '+vc(v)+'">'+f(v)+'</span></div>'; };
-  var cuerpo = fila('Insumo 1',i1)+fila('Insumo 2',i2)+fila('Insumo 3',i3)+fila('Insumo 4',i4)+fila('Prueba Trimestral',pr);
+  var cuerpo = fila('Insumo 1',i1)+actividadesHTML(acts,1)+fila('Insumo 2',i2)+actividadesHTML(acts,2)+
+    fila('Insumo 3',i3)+actividadesHTML(acts,3)+fila('Insumo 4',i4)+actividadesHTML(acts,4)+fila('Prueba Trimestral',pr);
   if(et.estado==='ok'){
     var prom=(i1+i2+i3+i4)/4, tn=+(prom*0.8).toFixed(2), tp=+(pr*0.2).toFixed(2), cls=scoreClass(et.total);
     cuerpo += '<div class="tdc-formula">Prom. Insumos: <span>'+prom.toFixed(2)+'</span> × 0.80 = <span>'+tn+'</span><br/>'+
       'Prueba: <span>'+pr.toFixed(2)+'</span> × 0.20 = <span>'+tp+'</span></div>'+
       '<div class="tdc-total '+cls+'">Total Parcial: '+et.total.toFixed(2)+' '+(cls==='pass'?'✓':'⚠')+'</div>';
   } else {
-    cuerpo += '<div class="tdc-total empty">Faltan '+et.faltan+' nota(s): el total se calcula cuando estén completas</div>';
+    cuerpo += '<div class="tdc-total empty">Faltan '+(et.faltan||5)+' nota(s): el total se calcula cuando estén completas</div>';
   }
   return '<div class="trim-detail-card">'+head+'<div class="tdc-body">'+cuerpo+'</div></div>';
 }

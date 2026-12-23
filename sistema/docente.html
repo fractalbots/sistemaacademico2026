@@ -14,6 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="comun.js"></script>
 <script src="fase2.js"></script>
+<script src="actividades.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -288,6 +289,7 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
     </div>
 
     <div id="notas-alert"></div>
+    <p class="ins-ayuda">¿Varias tareas o lecciones en un insumo? Pulsa <b>Actividades</b> en su columna, crea las que necesites y pon las notas: el promedio pasa solo al insumo.</p>
 
     <div class="table-wrap">
       <div class="table-scroll">
@@ -296,10 +298,10 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
             <tr>
               <th style="width:32px">#</th>
               <th style="min-width:160px">Estudiante</th>
-              <th>Insumo 1</th>
-              <th>Insumo 2</th>
-              <th>Insumo 3</th>
-              <th>Insumo 4</th>
+              <th>Insumo 1<br><button class="ins-btn" type="button" id="ins-btn-1" onclick="ACT.abrir(1)">Actividades</button></th>
+              <th>Insumo 2<br><button class="ins-btn" type="button" id="ins-btn-2" onclick="ACT.abrir(2)">Actividades</button></th>
+              <th>Insumo 3<br><button class="ins-btn" type="button" id="ins-btn-3" onclick="ACT.abrir(3)">Actividades</button></th>
+              <th>Insumo 4<br><button class="ins-btn" type="button" id="ins-btn-4" onclick="ACT.abrir(4)">Actividades</button></th>
               <th style="background:rgba(155,22,38,.05)">Prueba</th>
               <th>Prom. Ins.</th>
               <th>Total Notas<br><small>×0.80</small></th>
@@ -316,7 +318,7 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
         </table>
       </div>
       <div class="save-bar">
-        <span class="save-msg" id="save-msg">Los cambios se guardan automáticamente</span>
+        <span class="save-msg" id="save-msg">Pulsa Guardar Todo cuando termines</span>
         <div style="display:flex;gap:8px">
           <button class="btn btn-outline btn-sm" onclick="cargarNotas()">↺ Recargar</button>
           <button class="btn btn-primary btn-sm" onclick="guardarTodo()" id="btn-guardar">💾 Guardar Todo</button>
@@ -343,6 +345,8 @@ let currentTrim = 2;
 let periodosAbiertos = {};
 let notasData = {};
 let otrosTrim = {}; // estId -> {sum,count} de los OTROS trimestres (para estado anual)
+let listaEstudiantes = [];   // [{id,nombre}] del curso abierto
+let notasSinGuardar = false; // hay notas escritas en la tabla que aún no se guardan
 let suplMap = {};   // estId -> nota de supletorio (materia+curso actual)
 
 // ─── AUTH GUARD ───
@@ -541,6 +545,9 @@ async function cargarNotas(){
     .eq('trimestre',currentTrim)
     .eq('periodo',CB.periodo());
 
+  await ACT.cargar();   // actividades abiertas en cada insumo
+  listaEstudiantes = ests.map(function(e){ var p=e.profiles||{}; return {id:e.id, nombre:(p.apellidos||'')+' '+(p.nombres||'')}; });
+
   // Indexar notas por estudiante_id
   notasData = {};
   (notas||[]).forEach(function(n){ notasData[n.estudiante_id]=n; });
@@ -603,16 +610,19 @@ async function cargarNotas(){
       totP = (parseFloat(pr)*0.2).toFixed(2);
     }
 
+    // Insumo con actividades: la nota es el promedio y no se escribe a mano
+    var soloLectura=function(k){ return ACT.tiene(k) ? ' readonly title="Promedio de las actividades del insumo"' : ''; };
+
     return '<tr id="row-'+e.id+'">'+
       '<td style="color:var(--text3);font-size:.72rem">'+(i+1)+'</td>'+
       '<td><div style="font-weight:500;font-size:.82rem">'+nombre+'</div></td>'+
-      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i1+'" '+disabled+
+      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i1+'" '+disabled+soloLectura(1)+
         ' onchange="calcRow(\''+e.id+'\')" oninput="calcRow(\''+e.id+'\')" id="i1-'+e.id+'"/></td>'+
-      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i2+'" '+disabled+
+      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i2+'" '+disabled+soloLectura(2)+
         ' onchange="calcRow(\''+e.id+'\')" oninput="calcRow(\''+e.id+'\')" id="i2-'+e.id+'"/></td>'+
-      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i3+'" '+disabled+
+      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i3+'" '+disabled+soloLectura(3)+
         ' onchange="calcRow(\''+e.id+'\')" oninput="calcRow(\''+e.id+'\')" id="i3-'+e.id+'"/></td>'+
-      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i4+'" '+disabled+
+      '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+i4+'" '+disabled+soloLectura(4)+
         ' onchange="calcRow(\''+e.id+'\')" oninput="calcRow(\''+e.id+'\')" id="i4-'+e.id+'"/></td>'+
       '<td><input class="grade-input" type="number" min="0" max="10" step="0.01" value="'+pr+'" '+disabled+
         ' onchange="calcRow(\''+e.id+'\')" oninput="calcRow(\''+e.id+'\')" id="pr-'+e.id+'" style="border-color:rgba(155,22,38,.3)"/></td>'+
@@ -627,6 +637,7 @@ async function cargarNotas(){
   }).join('');
 
   document.getElementById('btn-guardar').disabled = !abierto;
+  notasSinGuardar = false;
 }
 
 // Promedio de los TRES trimestres (numérico) incluyendo el trimestre que se edita
@@ -669,12 +680,15 @@ async function guardarSuplDoc(estId){
       if(r.error) throw r.error;
     }
     el.style.borderColor = 'var(--green)';
+    var pendiente = notasSinGuardar;
     calcRow(estId); // refresca el badge de estado con la nueva nota
+    notasSinGuardar = pendiente;
   }catch(e){ el.style.borderColor='var(--red)'; alert('No se pudo guardar el supletorio: '+(e.message||e)); }
 }
 
 // ─── CALCULAR FILA EN TIEMPO REAL ───
 function calcRow(estId){
+  notasSinGuardar = true;
   var g = function(id){ var el=document.getElementById(id); return el&&el.value!==''?parseFloat(el.value):null; };
   var i1=g('i1-'+estId), i2=g('i2-'+estId), i3=g('i3-'+estId), i4=g('i4-'+estId), pr=g('pr-'+estId);
 
@@ -765,11 +779,25 @@ async function guardarTodo(){
     msg.className='save-msg err'; msg.textContent='⚠️ '+errores+' error(es). Verifica que las notas estén entre 0 y 10.';
   } else {
     msg.className='save-msg ok'; msg.textContent='✅ '+guardados+' registros guardados correctamente';
-    setTimeout(function(){ msg.className='save-msg'; msg.textContent='Los cambios se guardan automáticamente'; },4000);
+    setTimeout(function(){ msg.className='save-msg'; msg.textContent='Pulsa Guardar Todo cuando termines'; },4000);
   }
+  if(errores>0) return false;   // sin recargar, para no perder lo que falta corregir
   // Recargar para mostrar totales calculados
   await cargarNotas();
+  return true;
 }
+
+// ─── ACTIVIDADES DE CADA INSUMO (actividades.js) ───
+ACT.iniciar({
+  sb: sb,
+  contexto: function(){ return {
+    materiaId: currentMateriaId, cursoId: currentCursoId, trimestre: currentTrim, periodo: CB.periodo(),
+    titulo: currentMateriaNombre+' · '+currentCursoNombre+' · Trimestre '+currentTrim,
+    estudiantes: listaEstudiantes, abierto: !!periodosAbiertos[currentTrim+'-'+currentCursoId] }; },
+  // Antes de abrir se guarda lo escrito en la tabla, para que no se pierda al recargar
+  antesDeAbrir: async function(){ return notasSinGuardar ? await guardarTodo() : true; },
+  alCerrar: cargarNotas
+});
 
 // ─── SIDEBAR MÓVIL ───
 function toggleSidebar(){

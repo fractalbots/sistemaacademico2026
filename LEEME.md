@@ -227,3 +227,11 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - **Ingresos del colegio:** hoy, semana, mes, año lectivo o fechas libres; totales de pensión y piscina, por día, por curso, detalle, imprimir y descargar para Excel. El admin lo abre desde Tesorería → 📊 Ingresos del colegio.
 - Base de datos: `supabase/08_tesoreria_valores.sql` (columnas concepto, valor, nota_numero; funciones `cb_tesoreria_lista2` y `cb_tesoreria_ingresos`).
 - Los avisos de pago a los padres cuentan solo la pensión.
+
+## Actividades dentro de los insumos (diciembre 2026)
+- **Docente:** en la tabla de notas, cada insumo tiene el botón **Actividades**. Ahí abre las que quiera (tareas, lecciones, talleres). El título ("Actividad 1") y la fecha de hoy se ponen solos y se pueden cambiar. Las notas se guardan solas.
+- **La nota del insumo es el promedio de sus actividades** y pasa sola a la tabla, el Excel, la sábana anual y el cuadro final. Una casilla vacía no cuenta en el promedio; si el estudiante no entregó, se pone 0.
+- Un insumo sin actividades se sigue llenando a mano, como siempre. Si ya tenía notas y se le agrega una actividad, esas notas se conservan como la actividad "Nota anterior".
+- **Estudiante y representante:** en Mis Calificaciones, al tocar una materia, ven cada actividad con su fecha y su nota.
+- Con el período de notas cerrado, las actividades quedan en solo lectura.
+- Base de datos: `supabase/09_actividades_insumos.sql` (ejecutar **antes** de publicar las páginas).
