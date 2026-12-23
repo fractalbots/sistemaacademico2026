@@ -169,6 +169,12 @@ table.rep tfoot td{font-weight:800;border-top:2px solid var(--tinta)}
 <main id="vista-cobrar">
   <div id="error"></div>
 
+  <section class="paso no-imprimir" id="paso-anios" style="display:none">
+    <h2>¿De qué año lectivo?</h2>
+    <div class="botones" id="anios"></div>
+    <p class="ayuda" id="aviso-anio" role="status"></p>
+  </section>
+
   <section class="paso no-imprimir">
     <h2><span class="num">1</span> ¿Qué está cobrando?</h2>
     <div class="botones concepto" id="conceptos"></div>
@@ -182,6 +188,18 @@ table.rep tfoot td{font-weight:800;border-top:2px solid var(--tinta)}
   <section class="paso no-imprimir">
     <h2><span class="num">3</span> ¿De qué curso?</h2>
     <div class="botones" id="cursos"><div class="vacio">Cargando cursos…</div></div>
+    <div class="acciones"><button onclick="verDeudores()">📋 Ver quién debe en todo el colegio</button></div>
+  </section>
+
+  <section class="paso" id="paso-deben" style="display:none">
+    <h2 id="titulo-deben"></h2>
+    <p class="ayuda" id="ayuda-deben"></p>
+    <div class="tabla-wrap" id="tabla-deben"></div>
+    <div class="acciones no-imprimir">
+      <button onclick="window.print()">🖨️ Imprimir</button>
+      <button onclick="deudoresExcel()">📗 Descargar para Excel</button>
+      <button onclick="cerrarDeudores()">⬅ Cerrar</button>
+    </div>
   </section>
 
   <section class="paso" id="paso3" style="display:none">
@@ -206,7 +224,7 @@ table.rep tfoot td{font-weight:800;border-top:2px solid var(--tinta)}
 
   <section class="paso" id="paso-anio" style="display:none">
     <h2 id="titulo-anio"></h2>
-    <p class="ayuda">Toque cualquier mes para cobrar o cambiar el valor. ✘ = no ha pagado.</p>
+    <p class="ayuda">Toque cualquier mes para cobrar o cambiar el valor. ✘ = no ha pagado. “Debe” cuenta solo los meses que ya llegaron.</p>
     <div class="tabla-wrap" id="tabla-anio"></div>
     <div class="acciones">
       <button onclick="window.print()">🖨️ Imprimir</button>
@@ -297,7 +315,7 @@ const MESES = [
 ];
 const CONCEPTOS = [{k:'pension',t:'🎒 Pensión'},{k:'piscina',t:'🏊 Piscina'}];
 const NOM_CONCEPTO = {pension:'Pensión', piscina:'Piscina'};
-let periodo = '2025-2026', cfg = {}, cajero = '';
+let periodo = '', cfg = {}, cajero = '';
 let conceptoSel = 'pension', mesSel = null, cursoSel = null, alumnos = [], filtro = 'todos';
 const $ = id => document.getElementById(id);
 const nomMes = n => (MESES.find(m => m.n === n) || {t:'Mes ' + n}).t;
@@ -321,6 +339,7 @@ function error(t, id){ $(id||'error').innerHTML = t ? '<div class="aviso err">'+
   const {data:p} = await sb.from('profiles').select('nombres,apellidos').eq('id',session.user.id).maybeSingle();
   cajero = p ? ((p.nombres||'') + ' ' + (p.apellidos||'')).trim() : '';
   $('saludo').textContent = 'Hola, ' + (p ? (p.nombres||'').split(' ')[0] : '') + ' · Año lectivo ' + periodo;
+  await cargarAnios();
 
   // Mes actual preseleccionado (julio/agosto → matrícula)
   const m = new Date().getMonth()+1;
@@ -340,11 +359,61 @@ function verTab(t){
   if(t==='ingresos' && !$('desde').value) rango('mes', document.querySelector('#rapidos [data-r=mes]'));
 }
 
+/* ─── Año lectivo: también se cobran deudas de años anteriores ─── */
+async function cargarAnios(){
+  const {data} = await sb.rpc('cb_tesoreria_periodos');
+  if(!data || data.length < 2) return;
+  $('anios').innerHTML = data.map(p => '<button class="op'+(p===periodo?' activo':'')+'" aria-pressed="'+(p===periodo)+'" onclick="elegirAnio(\''+CB.esc(p)+'\')">'+CB.esc(p)+(p===CB.periodo()?'':' <small>(anterior)</small>')+'</button>').join('');
+  $('paso-anios').style.display = '';
+}
+function elegirAnio(p){
+  periodo = p; cargarAnios();
+  $('aviso-anio').textContent = p===CB.periodo() ? '' : 'Está cobrando deudas del año ' + p + '. Los cursos son los que tenían ese año.';
+  cerrarDeudores();
+  if(cursoSel) $('paso-anio').style.display==='block' ? verAnio() : cargarLista();
+}
+
+/* Meses que ya se deben cobrar a la fecha de hoy (la matrícula, desde el inicio) */
+function mesesVencidos(){
+  const y = parseInt(periodo,10), h = new Date(), ahora = h.getFullYear()*12 + h.getMonth()+1;
+  return MESES.filter(m => m.n===0 ? conceptoSel==='pension' : (m.n>=9 ? y : y+1)*12 + m.n <= ahora);
+}
+
+/* ─── Quién debe, en todos los cursos ─── */
+let deudores = [];
+async function verDeudores(){
+  error('');
+  $('paso3').style.display='none'; $('paso-anio').style.display='none';
+  $('paso-deben').style.display='block';
+  $('titulo-deben').textContent = NOM_CONCEPTO[conceptoSel] + ' · quién debe · ' + periodo;
+  $('tabla-deben').innerHTML = '<div class="vacio">Cargando…</div>';
+  const venc = mesesVencidos();
+  const rs = await Promise.all((window._cursos||[]).map(c => sb.rpc('cb_tesoreria_lista2', {p_curso:c.id, p_periodo:periodo, p_concepto:conceptoSel})));
+  const mal = rs.find(r => r.error);
+  if(mal){ $('tabla-deben').innerHTML=''; error('No se pudo cargar la lista. ('+mal.error.message+')'); return; }
+  deudores = [];
+  rs.forEach((r,i) => (r.data||[]).forEach(a => {
+    const debe = venc.filter(m => !pagoDe(a, m.n));
+    if(debe.length) deudores.push({curso: window._cursos[i].nombre, nombre: nombreDe(a), cedula: a.cedula||'', representante: a.representante||'', debe: debe});
+  }));
+  $('ayuda-deben').textContent = deudores.length + ' estudiantes con meses sin pago registrado, hasta hoy. Un mes cuenta como pagado solo si está anotado aquí.';
+  $('tabla-deben').innerHTML = deudores.length ? '<table class="rep"><thead><tr><th>#</th><th>Curso</th><th>Estudiante</th><th class="v">Meses</th><th>Cuáles</th></tr></thead><tbody>'+
+    deudores.map((d,i) => '<tr><td>'+(i+1)+'</td><td>'+CB.esc(d.curso)+'</td><td>'+CB.esc(d.nombre)+'</td><td class="v"><b>'+d.debe.length+'</b></td><td>'+d.debe.map(m=>m.t).join(', ')+'</td></tr>').join('')+
+    '</tbody></table>' : '<div class="vacio">🎉 Nadie debe.</div>';
+  $('paso-deben').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function cerrarDeudores(){ $('paso-deben').style.display='none'; }
+function deudoresExcel(){
+  if(!deudores.length){ toast('Nadie debe'); return; }
+  bajarCSV('deben_' + conceptoSel + '_' + periodo + '.csv', [['Curso','Estudiante','Cédula','Representante','Meses que debe','Cuáles']]
+    .concat(deudores.map(d => [d.curso, d.nombre, d.cedula, d.representante, d.debe.length, d.debe.map(m=>m.t).join(', ')])));
+}
+
 function pintarConceptos(){
   $('conceptos').innerHTML = CONCEPTOS.map(c =>
     '<button class="op'+(c.k===conceptoSel?' activo':'')+'" aria-pressed="'+(c.k===conceptoSel)+'" onclick="elegirConcepto(\''+c.k+'\')">'+c.t+'</button>').join('');
 }
-function elegirConcepto(k){ conceptoSel = k; pintarConceptos(); if(cursoSel){ $('paso-anio').style.display==='block' ? verAnio() : cargarLista(); } }
+function elegirConcepto(k){ conceptoSel = k; pintarConceptos(); if($('paso-deben').style.display==='block'){ verDeudores(); return; } if(cursoSel){ $('paso-anio').style.display==='block' ? verAnio() : cargarLista(); } }
 function pintarMeses(){
   $('meses').innerHTML = MESES.map(m =>
     '<button class="op'+(m.n===mesSel?' activo':'')+'" aria-pressed="'+(m.n===mesSel)+'" onclick="elegirMes('+m.n+')">'+m.t+'</button>').join('');
@@ -375,8 +444,9 @@ async function traer(){
 
 async function cargarLista(){
   error('');
+  cerrarDeudores();
   $('paso3').style.display='block';
-  $('titulo3').textContent = NOM_CONCEPTO[conceptoSel] + ' · ' + nomMes(mesSel) + ' · ' + cursoSel.nombre;
+  $('titulo3').textContent = NOM_CONCEPTO[conceptoSel] + ' · ' + nomMes(mesSel) + ' · ' + cursoSel.nombre + (periodo===CB.periodo() ? '' : ' · ' + periodo);
   $('lista').innerHTML = '<li class="vacio">Cargando alumnos…</li>';
   try { alumnos = await traer(); }
   catch(e){ $('lista').innerHTML=''; error('No se pudo cargar la lista. ('+(e.message||e)+')'); return; }
@@ -396,11 +466,11 @@ function pintarLista(){
     return '<li class="alumno'+(p?' pago':'')+'">'+
       '<span class="n">'+i+'</span>'+
       '<span class="nom">'+CB.esc(nombreDe(a))+
-        '<small>'+(p?'Pagó '+dinero(p.valor)+' el '+CB.esc(fechaCorta(p.fecha))+' · Nota N° '+String(p.nota||'').padStart(6,'0'):'No ha pagado '+nomMes(mesSel))+'</small></span>'+
-      '<span class="imprimir-estado">'+(p?'✔ '+dinero(p.valor):'✘ NO HA PAGADO')+'</span>'+
+        '<small>'+(p?(p.valor==null?'Pagó (falta anotar el valor)':'Pagó '+dinero(p.valor))+' el '+CB.esc(fechaCorta(p.fecha))+' · Nota N° '+String(p.nota||'').padStart(6,'0'):'No ha pagado '+nomMes(mesSel))+'</small></span>'+
+      '<span class="imprimir-estado">'+(p?'✔ '+(p.valor==null?'sin valor':dinero(p.valor)):'✘ NO HA PAGADO')+'</span>'+
       (p?'<button class="mini no-imprimir" title="Imprimir nota de venta" aria-label="Imprimir nota de venta" onclick="imprimirNota('+a.estudiante_id+','+mesSel+')">🖨️</button>':'')+
       '<button class="marcar '+(p?'si':'no')+'" onclick="abrirCobro('+a.estudiante_id+','+mesSel+')">'+
-        (p?'✔ PAGÓ '+dinero(p.valor)+'<small>tocar para cambiar</small>':'✘ NO HA PAGADO<small>tocar para cobrar</small>')+'</button>'+
+        (p?'✔ PAGÓ '+(p.valor==null?'SIN VALOR':dinero(p.valor))+'<small>tocar para cambiar</small>':'✘ NO HA PAGADO<small>tocar para cobrar</small>')+'</button>'+
     '</li>';
   }).join('');
 }
@@ -486,6 +556,7 @@ function cerrarVelo(v){ $('velo').classList.remove('abierto'); if(_resolver) _re
 
 /* ─── Todo el año: tocar el mes para cobrar ─── */
 async function verAnio(){
+  cerrarDeudores();
   try { alumnos = await traer(); } catch(e){ error('No se pudo cargar. ('+(e.message||e)+')'); return; }
   $('paso3').style.display='none';
   $('paso-anio').style.display='block';
@@ -494,13 +565,13 @@ async function verAnio(){
 }
 function pintarAnio(){
   $('titulo-anio').textContent = NOM_CONCEPTO[conceptoSel] + ' · ' + cursoSel.nombre + ' · todo el año ' + periodo;
-  const tot = {}; let gran = 0;
+  const tot = {}, venc = mesesVencidos(); let gran = 0;
   let h = '<table class="anio"><thead><tr><th>#</th><th style="text-align:left">Alumno</th>'+
     MESES.map(m=>'<th>'+m.t.slice(0,3)+'</th>').join('')+'<th>Pagado</th><th>Debe</th></tr></thead><tbody>';
   alumnos.forEach((a,i) => {
     let debe = 0, suma = 0;
     h += '<tr><td>'+(i+1)+'</td><td class="nom">'+CB.esc(nombreDe(a))+'</td>'+
-      MESES.map(m => { const p = pagoDe(a, m.n); if(!p) debe++; else { suma += Number(p.valor||0); tot[m.n] = (tot[m.n]||0) + Number(p.valor||0); }
+      MESES.map(m => { const p = pagoDe(a, m.n); if(!p){ if(venc.some(v=>v.n===m.n)) debe++; } else { suma += Number(p.valor||0); tot[m.n] = (tot[m.n]||0) + Number(p.valor||0); }
         return '<td class="'+(p?'s':'x')+'" role="button" tabindex="0" title="'+nomMes(m.n)+'" onclick="abrirCobro('+a.estudiante_id+','+m.n+')">'+
           (p ? '✔<small>'+(p.valor!=null?dinero(p.valor):'')+'</small>' : '✘')+'</td>'; }).join('')+
       '<td><b>'+dinero(suma)+'</b></td><td><b>'+debe+'</b></td></tr>';
@@ -626,12 +697,15 @@ function pintarIngresos(){
 }
 function descargarExcel(){
   if(!ingresos.length){ toast('No hay pagos en esas fechas'); return; }
-  const q = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
   const filas = [['Fecha','N° nota','Estudiante','Cédula','Curso','Concepto','Mes','Año lectivo','Valor','Nota']]
     .concat(ingresos.map(x => [fechaCorta(x.fecha), String(x.nota_numero||'').padStart(6,'0'), x.estudiante, x.cedula||'', x.curso||'', NOM_CONCEPTO[x.concepto], nomMes(x.mes), x.periodo, Number(x.valor||0).toFixed(2).replace('.', ','), x.observacion||'']));
+  bajarCSV('ingresos_' + $('desde').value + '_' + $('hasta').value + '.csv', filas);
+}
+function bajarCSV(nombre, filas){
+  const q = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
   const csv = '\ufeff' + filas.map(f => f.map(q).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-  const l = document.createElement('a'); l.href = url; l.download = 'ingresos_' + $('desde').value + '_' + $('hasta').value + '.csv';
+  const l = document.createElement('a'); l.href = url; l.download = nombre;
   document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url), 1000);
 }
 
