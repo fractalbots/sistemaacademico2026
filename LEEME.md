@@ -219,3 +219,11 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - Hermanos con el mismo correo de representante: el sistema usa `correo+cedula@...`, que llega al mismo buzón.
 - Base de datos: `supabase/07_ingreso_cedula.sql`. Funciones nuevas: `ingresar`, `recuperar-clave` (públicas); actualizadas: `mi-cuenta`, `admin-usuarios`.
 - ⚠️ Para que los correos lleguen a cualquier dirección hay que configurar un SMTP propio en Supabase → Authentication → Emails → SMTP (por ejemplo Gmail con contraseña de aplicación, o Resend). Sin SMTP propio, Supabase solo envía a los miembros del equipo del proyecto.
+
+## Tesorería con valores, nota de venta e ingresos (diciembre 2026)
+- **Dos rubros:** Pensión y Piscina. El tesorero elige el rubro, el mes y el curso; toca al alumno, escribe **cuánto pagó** (cada uno puede pagar distinto) y guarda. Los valores que más se usan salen como botones para no escribir.
+- **Nota de venta:** al guardar se imprime en A4 con original (representante) y copia (colegio), número correlativo, valor en letras y firmas. Se puede reimprimir con 🖨️. Es un comprobante interno; para que tenga validez tributaria el SRI exige notas de venta autorizadas.
+- **Ver todo el año:** cuadro con el valor de cada mes; tocar un mes abre la ventana para cobrar o corregir.
+- **Ingresos del colegio:** hoy, semana, mes, año lectivo o fechas libres; totales de pensión y piscina, por día, por curso, detalle, imprimir y descargar para Excel. El admin lo abre desde Tesorería → 📊 Ingresos del colegio.
+- Base de datos: `supabase/08_tesoreria_valores.sql` (columnas concepto, valor, nota_numero; funciones `cb_tesoreria_lista2` y `cb_tesoreria_ingresos`).
+- Los avisos de pago a los padres cuentan solo la pensión.
