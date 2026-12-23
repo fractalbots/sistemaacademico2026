@@ -189,10 +189,10 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - Está **apagado** al inicio para que no les salga a todos que deben. Se enciende en **Admin → 💰 Tesorería → Avisos de pago a los padres** cuando el tesorero ya haya marcado los pagos.
 
 ### Acta de compromiso (nota menor a 7)
-- Si el estudiante tiene un trimestre completo con nota menor a 7, en su Inicio sale un aviso rojo con las materias y el botón **📝 Llenar el acta de compromiso**.
-- El acta ya viene llena con el nombre, cédula y curso del estudiante, el año lectivo, el lugar y la fecha. El representante solo escribe su nombre y cédula, elige si es padre, madre o representante legal, **firma con el dedo o el mouse**, marca "Me comprometo" y pulsa **Enviar**.
-- Le llega al admin en **Admin → 📝 Actas de compromiso** (con un número rojo de nuevas). Desde ahí se descarga el PDF con el mismo formato del colegio (escudos, texto, firma) y se marca como revisada.
-- Se pide una sola acta por trimestre. El representante también puede descargar su copia en PDF.
+> Desde el 23 de diciembre de 2026 es una por materia y se firma en papel (`supabase/11_actas_por_materia.sql`).
+- Si el estudiante tiene un trimestre completo con nota menor a 7, en su Inicio sale un aviso rojo con cada materia y el botón **🖨️ Imprimir acta**.
+- El acta sale llena con el nombre, cédula y curso del estudiante, la materia, el trimestre, la nota y el docente. El representante la imprime, completa sus datos, la **firma con esfero** y la entrega en secretaría.
+- En **Admin → 📝 Actas y reuniones** está la lista por curso. Desde ahí también se imprime el acta y se marca **Entregada** cuando llega firmada.
 
 ---
 

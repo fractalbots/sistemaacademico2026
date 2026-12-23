@@ -1,10 +1,9 @@
 /* =====================================================================
    padres.js — avisos para el representante (portal del estudiante)
      1. Aviso de pagos pendientes (si el admin lo activó en Tesorería).
-     2. Aviso de nota menor a 7 en un trimestre + ACTA DE COMPROMISO
-        que se llena sola: el representante solo escribe su nombre y
-        cédula, firma con el dedo o el mouse y pulsa "Enviar".
-        El acta llega al administrador (Admin → Actas de compromiso).
+     2. Aviso de nota menor a 7 en un trimestre + ACTA DE COMPROMISO:
+        una por materia. El representante la imprime, la firma con
+        esfero y la entrega en el colegio (no se firma en pantalla).
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -36,21 +35,9 @@
       '.ap-verde{background:#f6fef9;border-color:#abefc6;color:#05603a}' +
       '.ap-btn{margin-top:10px;border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:.86rem;cursor:pointer;background:#b3202a;color:#fff}' +
       '.ap-btn.sec{background:#fff;color:#344054;border:1px solid #d0d5dd}' +
-      '.ap-velo{position:fixed;inset:0;background:rgba(15,12,13,.6);z-index:400;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px}' +
-      '.ap-modal{background:#fff;color:#1f1a1d;border-radius:16px;max-width:760px;width:100%;padding:24px 26px;font-size:.92rem;line-height:1.55}' +
-      '.ap-modal h2{font-size:1.15rem;text-align:center;margin:6px 0 14px}' +
-      '.ap-cab{display:flex;align-items:center;gap:12px;justify-content:space-between;text-align:center;border-bottom:1px solid #ddd;padding-bottom:10px}' +
-      '.ap-cab img{width:56px;height:56px;object-fit:contain}.ap-cab b{display:block;font-size:1rem}.ap-cab small{display:block;font-size:.72rem}' +
-      '.ap-modal ol{padding-left:22px;margin:8px 0 12px}.ap-modal li{margin-bottom:4px}' +
-      '.ap-auto{background:#eef4fb;border-bottom:2px solid #2f5d8a;padding:0 4px;font-weight:700}' +
-      '.ap-in{border:2px solid #c49a3a;border-radius:8px;padding:6px 8px;font-size:.95rem;font-family:inherit;min-width:0}' +
-      '.ap-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:12px 0}' +
-      '.ap-grid label{display:block;font-size:.78rem;font-weight:700;margin-bottom:3px}' +
-      '.ap-grid .ap-in{width:100%}' +
-      '.ap-firma{border:2px dashed #c49a3a;border-radius:10px;background:#fffdf7;touch-action:none;width:100%;height:150px;display:block}' +
-      '.ap-acc{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}' +
-      '.ap-err{color:#b3261e;font-weight:700;margin-top:8px}' +
-      '@media(max-width:620px){.ap-grid{grid-template-columns:1fr}.ap-modal{padding:18px 14px}}';
+      '.ap-acta{display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid #fecdca}' +
+      '.ap-acta .ap-btn{margin-top:0}.ap-acta .ap-bts{display:flex;gap:8px;flex-wrap:wrap}' +
+      '@media(max-width:620px){.ap-acta .ap-bts{width:100%}.ap-acta .ap-btn{flex:1}}';
     document.head.appendChild(st);
   }
 
@@ -63,7 +50,7 @@
     return c;
   }
 
-  /* ctx = { estudianteId, periodo, curso, nombre, cedula, representante, materias:[{nombre, t:[t1,t2,t3]}] } */
+  /* ctx = { estudianteId, periodo, curso, nombre, cedula, representante, materias:[{id, nombre, docente, t:[t1,t2,t3]}] } */
   P.iniciar = async function (cliente, datos) {
     sb = cliente; ctx = datos; estilos();
     var cfg0 = await CB.cargarConfig(sb); ctx.amie = cfg0.amie;
@@ -147,141 +134,48 @@
     c.appendChild(div);
   }
 
-  /* ---------- 2. Nota menor a 7 + acta ---------- */
-  function trimestresBajos() {
-    // { trimestre: [materias] } con totales completos menores a 7
-    var res = {};
+  /* ---------- 2. Nota menor a 7: un acta por materia, para imprimir ---------- */
+  function notasBajas() {
+    // una fila por materia y trimestre con total completo menor a 7 (lo más reciente primero)
+    var res = [];
     (ctx.materias || []).forEach(function (m) {
       (m.t || []).forEach(function (v, i) {
-        if (v !== null && v !== undefined && v < 7) (res[i + 1] = res[i + 1] || []).push(m.nombre);
+        if (v !== null && v !== undefined && v < 7) res.push({ id: m.id, materia: m.nombre, docente: m.docente, trimestre: i + 1, nota: v });
       });
     });
-    return res;
+    return res.sort(function (a, b) { return b.trimestre - a.trimestre || a.materia.localeCompare(b.materia, 'es'); });
   }
 
   async function avisoActa(c) {
-    var bajos = trimestresBajos(), trims = Object.keys(bajos).map(Number).sort();
-    if (!trims.length) return;
-    var trim = trims[trims.length - 1];                  // el trimestre más reciente con nota baja
-    var r = await sb.from('actas_compromiso').select('id,trimestre,created_at,estado,representante,cedula_rep,parentesco,materias,lugar_fecha,firma,estudiante_nombre,estudiante_cedula,curso,periodo')
-      .eq('estudiante_id', ctx.estudianteId).eq('periodo', ctx.periodo);
-    if (r.error) return;                                 // base aún sin actualizar
-    var enviada = (r.data || []).filter(function (a) { return a.trimestre === trim; })[0];
+    var bajas = notasBajas();
+    if (!bajas.length) return;
+    var r = await sb.from('actas_compromiso').select('materia_id,trimestre').eq('estudiante_id', ctx.estudianteId).eq('periodo', ctx.periodo);
+    var recibidas = {};
+    (r.data || []).forEach(function (a) { recibidas[a.materia_id + '-' + a.trimestre] = 1; });
+    var faltan = bajas.filter(function (b) { return !recibidas[b.id + '-' + b.trimestre]; }).length;
     var div = document.createElement('div');
-    var lista = esc(bajos[trim].join(', '));
-    if (enviada) {
-      div.className = 'ap-card ap-verde';
-      div.innerHTML = '<div class="ap-ic">📝</div><div><h3>Acta de compromiso enviada</h3>' +
-        '<p>Se envió el ' + esc(CB.fechaLarga(enviada.created_at)) + ' por el trimestre ' + trim + ' (' + lista + '). ' +
-        (enviada.estado === 'revisada' ? 'La institución ya la revisó.' : 'La institución la recibió.') + '</p>' +
-        '<button class="ap-btn sec" id="ap-pdf">📄 Descargar mi acta (PDF)</button></div>';
-      c.appendChild(div);
-      $('ap-pdf').onclick = function () { CB.actaPDF(enviada); };
-      return;
-    }
-    div.className = 'ap-card ap-rojo';
-    div.innerHTML = '<div class="ap-ic">⚠️</div><div><h3>Aviso para el representante: nota menor a 7</h3>' +
-      '<p>En el <b>trimestre ' + trim + '</b> hay nota menor a 7 en: <b>' + lista + '</b>. ' +
-      'El colegio pide que el padre, madre o representante llene y firme el <b>Acta de compromiso</b> para el refuerzo académico. ' +
-      'Ya está casi lista: solo escriba su nombre y cédula, firme y pulse Enviar.</p>' +
-      '<button class="ap-btn" id="ap-llenar">📝 Llenar el acta de compromiso</button></div>';
+    div.className = 'ap-card ' + (faltan ? 'ap-rojo' : 'ap-verde');
+    div.innerHTML = '<div class="ap-ic">' + (faltan ? '⚠️' : '📝') + '</div><div style="flex:1;min-width:0">' +
+      (faltan
+        ? '<h3>Aviso para el representante: nota menor a 7</h3><p style="margin-bottom:10px">Imprima el <b>Acta de compromiso</b> de cada materia, ' +
+          'fírmela con esfero y entréguela en secretaría con la copia de cédula del representante y del estudiante.</p>'
+        : '<h3>Actas de compromiso entregadas</h3><p style="margin-bottom:10px">El colegio ya recibió todas las actas firmadas. Gracias.</p>') +
+      bajas.map(function (b, i) {
+        return '<div class="ap-acta"><span><b>' + esc(b.materia) + '</b><br><small>Trimestre ' + b.trimestre + ' · Nota ' + b.nota.toFixed(2) + '</small></span>' +
+          (recibidas[b.id + '-' + b.trimestre] ? '<b>✔ Acta firmada entregada</b>'
+            : '<span class="ap-bts"><button class="ap-btn" data-i="' + i + '" data-a="imprimir">🖨️ Imprimir acta</button>' +
+              '<button class="ap-btn sec" data-i="' + i + '" data-a="descargar">Descargar PDF</button></span>') + '</div>';
+      }).join('') + '</div>';
     c.appendChild(div);
-    $('ap-llenar').onclick = function () { abrirActa(trim, bajos[trim]); };
-  }
-
-  function abrirActa(trim, materias) {
-    var lugar = 'Sangolquí, ' + CB.fechaLarga();
-    var velo = document.createElement('div'); velo.className = 'ap-velo'; velo.id = 'ap-velo';
-    var auto = function (t) { return '<span class="ap-auto">' + esc(t || '—') + '</span>'; };
-    velo.innerHTML =
-      '<div class="ap-modal" role="dialog" aria-modal="true" aria-labelledby="ap-tit">' +
-      '<div class="ap-cab"><img src="img/escudo-ecuador.png" alt=""/><div><b>COLEGIO PARTICULAR “CHARLES BABBAGE”</b>' +
-      '<small style="color:#c00">Con Disciplina Militar</small><small>Código AMIE ' + esc(ctx.amie || '17H03232') + '</small></div>' +
-      '<img src="img/logo-acta.png" alt=""/></div>' +
-      '<h2 id="ap-tit">ACTA DE COMPROMISO PARA PADRES DE FAMILIA</h2>' +
-      '<p style="font-size:.8rem;background:#eef4fb;border-radius:8px;padding:8px 10px;margin-bottom:10px">Los datos en <span class="ap-auto">azul</span> los llenó el sistema. Usted solo completa los recuadros amarillos y firma.</p>' +
-      '<div class="ap-grid">' +
-      '<div><label for="ap-rep">Nombres y apellidos del padre/madre o representante</label><input class="ap-in" id="ap-rep" autocomplete="name"/></div>' +
-      '<div><label for="ap-ced">Cédula del representante</label><input class="ap-in" id="ap-ced" inputmode="numeric" maxlength="10"/></div>' +
-      '<div><label for="ap-par">Es</label><select class="ap-in" id="ap-par"><option>Padre de familia</option><option>Madre de familia</option><option>Representante legal</option></select></div>' +
-      '</div>' +
-      '<p>Por medio de la presente yo <span class="ap-auto" id="ap-v-rep">________________</span>, <span id="ap-v-par">padre de familia</span> de ' +
-      auto(ctx.nombre) + ' con cédula de identidad ' + auto(ctx.cedula) + ' estudiante del ' + auto(ctx.curso) +
-      ' grado/curso, matriculado en esta institución el año escolar ' + auto(ctx.periodo) + '.</p>' +
-      '<p style="color:#555;margin-top:8px">' + esc(CB.ACTA_CONSCIENTE) + '</p>' +
-      '<ol>' + CB.ACTA_COMPROMISOS.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
-      '<p>' + esc(CB.ACTA_CIERRE) + '</p>' +
-      '<p style="margin-top:8px">Lugar y fecha: ' + auto(lugar) + '</p>' +
-      '<p style="margin-top:14px;font-weight:700">Firma del padre/madre o representante legal <span style="font-weight:400;font-size:.8rem">(firme con el dedo o el mouse)</span></p>' +
-      '<canvas class="ap-firma" id="ap-canvas" aria-label="Recuadro para firmar"></canvas>' +
-      '<button class="ap-btn sec" style="margin-top:6px;padding:6px 12px" id="ap-borrar">Borrar firma</button>' +
-      '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="ap-acepto" style="margin-top:4px;width:18px;height:18px"/> <span>Leí el acta y me comprometo a cumplir todos los puntos.</span></label>' +
-      '<p style="font-size:.78rem;color:#555;margin-top:8px">Recuerde entregar en secretaría la copia de cédula del representante y del estudiante.</p>' +
-      '<div class="ap-err" id="ap-err" role="alert"></div>' +
-      '<div class="ap-acc"><button class="ap-btn sec" id="ap-cancelar">Cancelar</button><button class="ap-btn" id="ap-enviar">📨 Enviar al colegio</button></div>' +
-      '</div>';
-    document.body.appendChild(velo);
-    $('ap-rep').value = ctx.representante || '';
-    function sync() {
-      $('ap-v-rep').textContent = $('ap-rep').value.trim().toUpperCase() || '________________';
-      $('ap-v-par').textContent = $('ap-par').value.toLowerCase();
-    }
-    $('ap-rep').oninput = sync; $('ap-par').onchange = sync; sync();
-    var firma = padFirma($('ap-canvas'));
-    $('ap-borrar').onclick = firma.borrar;
-    $('ap-cancelar').onclick = function () { velo.remove(); };
-    $('ap-rep').focus();
-
-    $('ap-enviar').onclick = async function () {
-      var err = $('ap-err'); err.textContent = '';
-      var rep = $('ap-rep').value.trim().toUpperCase(), ced = $('ap-ced').value.trim();
-      if (rep.split(/\s+/).length < 2) { err.textContent = 'Escriba sus nombres y apellidos completos.'; $('ap-rep').focus(); return; }
-      if (!/^\d{10}$/.test(ced)) { err.textContent = 'La cédula debe tener 10 números.'; $('ap-ced').focus(); return; }
-      if (firma.vacia()) { err.textContent = 'Falta su firma en el recuadro.'; return; }
-      if (!$('ap-acepto').checked) { err.textContent = 'Marque la casilla "Leí el acta y me comprometo".'; return; }
-      var b = this; b.disabled = true; b.textContent = '⏳ Enviando...';
-      var fila = {
-        estudiante_id: ctx.estudianteId, periodo: ctx.periodo, trimestre: trim, materias: materias.join(', '),
-        representante: rep, cedula_rep: ced, parentesco: $('ap-par').value,
-        estudiante_nombre: ctx.nombre, estudiante_cedula: ctx.cedula, curso: ctx.curso,
-        lugar_fecha: lugar, firma: firma.png()
+    div.querySelectorAll('[data-a]').forEach(function (bt) {
+      bt.onclick = function () {
+        var b = bajas[+bt.getAttribute('data-i')];
+        CB.actaPDF({
+          estudiante_nombre: ctx.nombre, estudiante_cedula: ctx.cedula, curso: ctx.curso, periodo: ctx.periodo,
+          representante: ctx.representante, materia: b.materia, docente: b.docente, trimestre: b.trimestre, nota: b.nota
+        }, bt.getAttribute('data-a'));
       };
-      var r = await sb.from('actas_compromiso').insert(fila).select('id,created_at').single();
-      if (r.error) { b.disabled = false; b.textContent = '📨 Enviar al colegio'; err.textContent = 'No se pudo enviar: ' + r.error.message; return; }
-      Object.assign(fila, r.data);
-      velo.querySelector('.ap-modal').innerHTML =
-        '<div style="text-align:center;padding:20px 6px"><div style="font-size:3rem">✅</div><h2>¡Acta enviada!</h2>' +
-        '<p>El colegio ya la recibió. Gracias por acompañar a ' + esc((ctx.nombre || '').split(' ').slice(-2).join(' ')) + '.</p>' +
-        '<div class="ap-acc" style="justify-content:center"><button class="ap-btn sec" id="ap-dl">📄 Descargar copia (PDF)</button><button class="ap-btn" id="ap-ok">Listo</button></div></div>';
-      $('ap-dl').onclick = function () { CB.actaPDF(fila); };
-      $('ap-ok').onclick = function () { velo.remove(); P.iniciar(sb, ctx); };
-    };
-  }
-
-  /* Recuadro de firma (dedo o mouse) */
-  function padFirma(cv) {
-    var g, dibujando = false, trazos = 0;
-    function ajustar() {
-      var r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
-      cv.width = r.width * k; cv.height = r.height * k;
-      g = cv.getContext('2d'); g.scale(k, k);
-      g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#0b2a6b';
-    }
-    ajustar();
-    function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-    cv.addEventListener('pointerdown', function (e) { dibujando = true; cv.setPointerCapture(e.pointerId); var p = pos(e); g.beginPath(); g.moveTo(p.x, p.y); });
-    cv.addEventListener('pointermove', function (e) { if (!dibujando) return; var p = pos(e); g.lineTo(p.x, p.y); g.stroke(); trazos++; });
-    cv.addEventListener('pointerup', function () { dibujando = false; });
-    cv.addEventListener('pointercancel', function () { dibujando = false; });
-    return {
-      borrar: function () { g.clearRect(0, 0, cv.width, cv.height); trazos = 0; },
-      vacia: function () { return trazos < 8; },
-      png: function () {   // recorta y reduce para guardar liviano
-        var o = document.createElement('canvas'); o.width = 600; o.height = 210;
-        var og = o.getContext('2d'); og.drawImage(cv, 0, 0, o.width, o.height);
-        return o.toDataURL('image/png');
-      }
-    };
+    });
   }
 
   global.PADRES = P;

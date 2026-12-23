@@ -289,7 +289,7 @@ select.form-input{cursor:pointer}
     <div class="nav-item" onclick="nav('estudiantes',this)"><span class="ni">🎓</span> Estudiantes</div>
     <div class="nav-item" onclick="nav('anio',this)"><span class="ni">📅</span> Año lectivo / Matrículas</div>
     <div class="nav-item" onclick="nav('tesoreria',this)"><span class="ni">💰</span> Tesorería</div>
-    <div class="nav-item" onclick="nav('actas',this)"><span class="ni">📝</span> Actas y reuniones <span id="actas-badge" style="display:none;margin-left:auto;background:#d9242d;color:#fff;border-radius:999px;font-size:.7rem;padding:1px 7px;font-weight:700"></span></div>
+    <div class="nav-item" onclick="nav('actas',this)"><span class="ni">📝</span> Actas y reuniones</div>
   </div>
   <div class="nav-group">
     <div class="nav-label">Académico</div>
@@ -634,10 +634,11 @@ select.form-input{cursor:pointer}
   <!-- ══ ACTAS DE COMPROMISO ══ -->
   <div class="section" id="sec-actas">
     <div class="section-head">
-      <div><h2>Actas de compromiso</h2><p>Las llena y firma el representante en el portal del estudiante cuando hay una nota menor a 7 en un trimestre</p></div>
+      <div><h2>Actas de compromiso</h2><p>Una por cada materia con nota menor a 7 en un trimestre. El representante la imprime desde el portal del estudiante, o la imprimes tú aquí, y la firma con esfero</p></div>
       <div class="act-bar">
-        <select class="form-input" id="actas-filtro" onchange="cargarActas()" style="max-width:200px">
-          <option value="recibida">Nuevas (sin revisar)</option><option value="revisada">Revisadas</option><option value="">Todas</option>
+        <select class="form-input" id="actas-curso" aria-label="Curso" onchange="pintarActas()" style="max-width:200px"><option value="">Todos los cursos</option></select>
+        <select class="form-input" id="actas-filtro" aria-label="Estado del acta" onchange="pintarActas()" style="max-width:200px">
+          <option value="falta">Falta entregar</option><option value="lista">Firmadas y entregadas</option><option value="">Todas</option>
         </select>
       </div>
     </div>
@@ -980,7 +981,6 @@ async function loadAll(){
   await trimestreInicial();
   await loadCursos();
   await Promise.all([loadMaterias(),loadDocentes(),loadEstudiantes(),loadControl(),loadNoticias(),loadStats(),cargarAvance()]);
-  contarActasNuevas();
 }
 
 // Las pantallas de notas empiezan en el último trimestre abierto
@@ -2638,32 +2638,67 @@ async function guardarAvisosPago(chk){
 }
 
 // ─── ACTAS DE COMPROMISO ───
-var actasCache = {};
-async function contarActasNuevas(){
-  var r = await sb.from('actas_compromiso').select('id', {count:'exact', head:true}).eq('estado','recibida');
-  var b = document.getElementById('actas-badge'); if(!b) return;
-  if(!r.error && r.count){ b.textContent = r.count; b.style.display = 'inline-block'; } else b.style.display = 'none';
-}
+// Una fila por estudiante, materia y trimestre con total menor a 7. En la base solo se
+// registra el acta de papel que el representante ya entregó firmada.
+var actasFilas = [];
 async function cargarActas(){
+  var cont = document.getElementById('actas-lista'), per = CB.periodo();
+  cont.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text3)">⏳ Cargando…</div>';
+  var rs = await Promise.all([
+    CB.traerTodo(function(){ return sb.from('calificaciones')
+      .select('id,estudiante_id,materia_id,trimestre,insumo1,insumo2,insumo3,insumo4,prueba,materias(nombre),estudiantes!inner(activo,representante,profiles(nombres,apellidos,cedula),cursos(id,nombre,orden))')
+      .eq('periodo',per).eq('estudiantes.activo',true).lt('total_parcial',7).order('id'); }),
+    CB.traerTodo(function(){ return sb.from('actas_compromiso').select('id,estudiante_id,materia_id,trimestre').eq('periodo',per).order('id'); }),
+    CB.traerTodo(function(){ return sb.from('docente_materia_curso').select('id,materia_id,curso_id,profiles(nombres,apellidos)').eq('activo',true).order('id'); })
+  ]);
+  var err = rs[0].error || rs[1].error || rs[2].error;
+  if(err){ cont.innerHTML = '<div class="aviso aviso-err">No se pudieron cargar las actas. '+CB.esc(err.message)+'</div>'; return; }
+  var recibida = {};
+  rs[1].data.forEach(function(a){ recibida[a.estudiante_id+'-'+a.materia_id+'-'+a.trimestre] = a.id; });
+  var docenteDe = {};
+  rs[2].data.forEach(function(d){ var p = d.profiles||{}; docenteDe[d.curso_id+'-'+d.materia_id] = ((p.apellidos||'')+' '+(p.nombres||'')).trim(); });
+  actasFilas = [];
+  rs[0].data.forEach(function(n){
+    var nota = CB.totalTrim(n), e = n.estudiantes, p = e.profiles||{}, c = e.cursos||{};
+    if(nota===null || nota>=7) return;
+    actasFilas.push({ estudiante_id:n.estudiante_id, materia_id:n.materia_id, trimestre:n.trimestre, nota:nota, periodo:per,
+      materia:(n.materias||{}).nombre||'', docente:docenteDe[c.id+'-'+n.materia_id]||'', curso:c.nombre||'', orden:c.orden||0, representante:(e.representante||'').toUpperCase(),
+      estudiante_nombre:((p.apellidos||'')+' '+(p.nombres||'')).trim().toUpperCase(), estudiante_cedula:p.cedula||'',
+      acta_id: recibida[n.estudiante_id+'-'+n.materia_id+'-'+n.trimestre]||null });
+  });
+  actasFilas.sort(function(a,b){ return a.orden-b.orden || a.estudiante_nombre.localeCompare(b.estudiante_nombre,'es') || a.materia.localeCompare(b.materia,'es') || a.trimestre-b.trimestre; });
+  var sel = document.getElementById('actas-curso'), antes = sel.value;
+  sel.innerHTML = '<option value="">Todos los cursos</option>'+cursos.map(function(c){ return '<option>'+CB.esc(c.nombre)+'</option>'; }).join('');
+  sel.value = antes;
+  pintarActas();
+}
+function pintarActas(){
   var cont = document.getElementById('actas-lista');
-  var est = document.getElementById('actas-filtro').value;
-  var q = sb.from('actas_compromiso').select('id,estudiante_id,periodo,trimestre,materias,representante,cedula_rep,parentesco,estudiante_nombre,estudiante_cedula,curso,lugar_fecha,estado,created_at').order('created_at',{ascending:false}).limit(500);
-  if(est) q = q.eq('estado', est);
-  var r = await q;
-  if(r.error){ cont.innerHTML = '<div class="aviso aviso-err">Falta actualizar la base (archivo 05_actas_avisos.sql). '+CB.esc(r.error.message)+'</div>'; return; }
-  contarActasNuevas();
-  if(!r.data.length){ cont.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text3)">No hay actas '+(est==='recibida'?'nuevas':'')+'.</div>'; return; }
-  actasCache = {}; r.data.forEach(function(a){ actasCache[a.id] = a; });
-  cont.innerHTML = '<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Curso</th><th>Estudiante</th><th>Representante</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>'+
-    r.data.map(function(a){
-      return '<tr><td>'+CB.esc(new Date(a.created_at).toLocaleDateString('es-EC'))+'</td><td>'+CB.esc(a.curso||'')+'</td>'+
-        '<td><b>'+CB.esc(a.estudiante_nombre||'')+'</b><br><small style="color:var(--text3)">'+CB.esc(a.estudiante_cedula||'')+'</small></td>'+
-        '<td>'+CB.esc(a.representante)+'<br><small style="color:var(--text3)">'+CB.esc(a.parentesco||'')+' · C.I. '+CB.esc(a.cedula_rep)+'</small></td>'+
-        '<td>T'+a.trimestre+': '+CB.esc(a.materias||'')+'</td>'+
-        '<td>'+(a.estado==='revisada'?'<span style="color:var(--green);font-weight:700">Revisada</span>':'<span style="color:var(--red);font-weight:700">Nueva</span>')+'</td>'+
-        '<td style="white-space:nowrap"><button class="action-btn" title="Ver / descargar PDF" onclick="actaPDFAdmin('+a.id+')">📄</button>'+
-        (a.estado==='revisada'?'':'<button class="action-btn" title="Marcar como revisada" onclick="marcarActa('+a.id+')">✔️</button>')+'</td></tr>';
+  var est = document.getElementById('actas-filtro').value, cur = document.getElementById('actas-curso').value;
+  var filas = actasFilas.filter(function(a){ return (!cur || a.curso===cur) && (!est || (est==='lista')===!!a.acta_id); });
+  if(!filas.length){
+    cont.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text3)">'+(actasFilas.length?'No hay actas con este filtro.':'Todavía no hay notas menores a 7 en el año lectivo '+CB.esc(CB.periodo())+'.')+'</div>';
+    return;
+  }
+  cont.innerHTML = '<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Curso</th><th>Estudiante</th><th>Materia</th><th>Trimestre</th><th>Nota</th><th>Acta firmada</th><th></th></tr></thead><tbody>'+
+    filas.map(function(a){
+      var i = actasFilas.indexOf(a);
+      return '<tr><td>'+CB.esc(a.curso)+'</td><td><b>'+CB.esc(a.estudiante_nombre)+'</b><br><small style="color:var(--text3)">'+CB.esc(a.estudiante_cedula)+'</small></td>'+
+        '<td>'+CB.esc(a.materia)+'</td><td>T'+a.trimestre+'</td><td><b style="color:var(--red)">'+a.nota.toFixed(2)+'</b></td>'+
+        '<td><label style="display:inline-flex;gap:7px;align-items:center;cursor:pointer"><input type="checkbox" onchange="marcarActa('+i+',this)"'+(a.acta_id?' checked':'')+'/> Entregada</label></td>'+
+        '<td><button class="btn btn-outline btn-sm" style="white-space:nowrap" onclick="CB.actaPDF(actasFilas['+i+'],\'imprimir\')">🖨️ Imprimir acta</button></td></tr>';
     }).join('')+'</tbody></table></div></div>';
+}
+async function marcarActa(i, chk){
+  var a = actasFilas[i], r;
+  chk.disabled = true;
+  if(chk.checked) r = await sb.from('actas_compromiso').insert({ estudiante_id:a.estudiante_id, periodo:a.periodo, trimestre:a.trimestre, materia_id:a.materia_id,
+    materias:a.materia, estudiante_nombre:a.estudiante_nombre, estudiante_cedula:a.estudiante_cedula, curso:a.curso, estado:'revisada' }).select('id');
+  else r = await sb.from('actas_compromiso').delete().eq('id',a.acta_id).select('id');
+  chk.disabled = false;
+  if(r.error || !r.data.length){ chk.checked = !chk.checked; alert('No se guardó: '+(r.error?r.error.message:'sin permiso')); return; }
+  a.acta_id = chk.checked ? r.data[0].id : null;
+  pintarActas();
 }
 async function cargarReunionesAdmin(){
   var cont = document.getElementById('reu-lista');
@@ -2680,17 +2715,6 @@ async function cargarReunionesAdmin(){
         '<td><b style="color:'+e[1]+'">'+e[0]+'</b>'+(x.respuesta?'<br><small>“'+CB.esc(x.respuesta)+'”</small>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div></div>';
 }
-async function actaPDFAdmin(id){
-  var r = await sb.from('actas_compromiso').select('*').eq('id',id).single();
-  if(r.error){ alert('No se pudo abrir: '+r.error.message); return; }
-  CB.actaPDF(r.data);
-}
-async function marcarActa(id){
-  var r = await sb.from('actas_compromiso').update({estado:'revisada'}).eq('id',id).select('id');
-  if(r.error || !r.data.length){ alert('No se pudo: '+(r.error?r.error.message:'sin permiso')); return; }
-  cargarActas();
-}
-
 // ─── TESORERÍA ───
 async function cargarTesoreros(){
   var cont = document.getElementById('tes-lista');

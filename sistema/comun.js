@@ -475,8 +475,9 @@
 
 
   /* ---------- ACTA DE COMPROMISO PARA PADRES DE FAMILIA ----------
-     a = { representante, cedula_rep, parentesco, estudiante_nombre, estudiante_cedula,
-           curso, periodo, lugar_fecha, materias, trimestre, firma (dataURL), id, created_at } */
+     Una por materia. Se imprime y el representante la firma con esfero.
+     a = { estudiante_nombre, estudiante_cedula, curso, periodo, representante (opcional),
+           materia, docente (opcional), trimestre, nota } */
   CB.ACTA_COMPROMISOS = [
     'Velar porque mi hijo/a cumpla con su deber fundamental de estudio y garantizar su participación responsable en todas las actividades del Refuerzo Académico.',
     'Apoyar a mi hijo/a en la organización de su tiempo de estudio en casa, brindándole las condiciones adecuadas para realizar las tareas y actividades asignadas por los docentes.',
@@ -489,11 +490,10 @@
     'Reconocer y valorar siempre el esfuerzo, la constancia y la superación de dificultades que mi hijo/a demuestre en su proceso educativo.'
   ];
   CB.actaIntro = function (a) {
-    return 'Por medio de la presente yo ' + (a.representante || '________________') + ', ' +
-      (a.parentesco ? a.parentesco.toLowerCase() : 'padre/madre de familia o representante legal') + ' de ' +
-      (a.estudiante_nombre || '________________') + ' con cédula de identidad ' + (a.estudiante_cedula || '__________') +
-      ', estudiante del ' + (a.curso || '________') + ' grado/curso, matriculado en esta institución el año escolar ' +
-      String(a.periodo || '').replace('-', '-') + '.';
+    return 'Por medio de la presente yo ' + (a.representante || '______________________________________') +
+      ', padre/madre de familia o representante legal de ' + (a.estudiante_nombre || '________________') +
+      ' con cédula de identidad ' + (a.estudiante_cedula || '__________') + ', estudiante del ' + (a.curso || '________') +
+      ' grado/curso, matriculado en esta institución el año escolar ' + (a.periodo || '') + '.';
   };
   CB.ACTA_CONSCIENTE = 'Consciente de que la educación de mi hijo/a requiere la acción conjunta entre la familia y la institución educativa, y reconociendo la necesidad de que mi representado/a mejore su desempeño en los procesos de aprendizaje, autorizo e impulso su participación en el refuerzo pedagógico, suscribiendo la presente Carta de Compromiso Educativo, mediante la cual asumo los siguientes compromisos:';
   CB.ACTA_CIERRE = 'Firmo la presente Carta de Compromiso Educativo, comprometiéndome a cumplir y hacer cumplir todos los puntos aquí establecidos mientras mi hijo/a permanezca en el proceso de Refuerzo Académico.';
@@ -509,9 +509,13 @@
     _imgsActa = { escudo: r[0], logo: r[1] }; return _imgsActa;
   }
 
-  /* Genera el PDF del acta llena. accion: 'descargar' (por defecto) o 'abrir' */
+  /* Genera el PDF del acta de una materia. accion: 'imprimir' abre el cuadro de
+     impresión; 'descargar' (por defecto) guarda el archivo. */
   CB.actaPDF = async function (a, accion) {
     if (!window.jspdf) { alert('No se pudo cargar el generador de PDF. Revisa tu conexión.'); return; }
+    // La pestaña se abre antes de generar el PDF para que el navegador no la bloquee.
+    // En Android el navegador no muestra PDF en una pestaña: ahí se descarga y se imprime desde el visor.
+    var ventana = accion === 'imprimir' && !/Android/i.test(navigator.userAgent) ? window.open('', '_blank') : null;
     var cfg = _config || {};
     var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
     var W = 210, mx = 22, ancho = W - 2 * mx, y;
@@ -527,9 +531,17 @@
     doc.text('Código AMIE ' + (cfg.amie || '17H03232'), W / 2, 29.5, { align: 'center' });
     doc.text('Condecoración Excelencia Educativa “RITA LECUMBERRI”', W / 2, 33.5, { align: 'center' });
 
-    doc.setFontSize(12); y = 48;
+    doc.setFontSize(12); y = 45;
     doc.text('ACTA DE COMPROMISO PARA PADRES DE FAMILIA', W / 2, y, { align: 'center' });
-    y += 10;
+    y += 4;
+    var lineasMat = doc.splitTextToSize('Asignatura: ' + (a.materia || ''), ancho - 6);
+    var altoCaja = 8 + lineasMat.length * 5;
+    doc.setDrawColor(0); doc.setLineWidth(0.3); doc.rect(mx, y, ancho, altoCaja);
+    doc.setFontSize(11); doc.text(lineasMat, mx + 3, y + 5);
+    doc.setFont('times', 'normal'); doc.setFontSize(10);
+    doc.text('Trimestre: ' + a.trimestre + '     Nota: ' + Number(a.nota).toFixed(2) + (a.docente ? '     Docente: ' + a.docente : ''),
+      mx + 3, y + altoCaja - 2.5);
+    y += altoCaja + 7;
     doc.setFont('times', 'normal'); doc.setFontSize(11.5);
     function parrafo(t, sangria, gris) {
       doc.setTextColor(gris ? 70 : 0);
@@ -547,21 +559,20 @@
     });
     y += 4;
     parrafo(CB.ACTA_CIERRE);
-    doc.text('Lugar y fecha: ' + (a.lugar_fecha || ''), mx, y); y += 6;
-    // Firma
-    if (y > 245) { doc.addPage(); y = 30; }
-    if (a.firma) try { doc.addImage(a.firma, 'PNG', mx + 4, y, 62, 22); } catch (e) {}
+    // Espacios para llenar y firmar a mano
+    y += 3;
+    doc.text('Lugar y fecha: Sangolquí, ______ de ____________________ de ________', mx, y);
     y += 24;
-    doc.setDrawColor(0); doc.setLineWidth(0.3); doc.line(mx, y, mx + 75, y);
+    doc.line(mx, y, mx + 85, y);
     doc.setFontSize(10);
     doc.text('Firma del padre/madre o representante legal', mx, y + 5);
-    doc.text((a.representante || '') + '   C.I. ' + (a.cedula_rep || ''), mx, y + 10);
-    doc.setFontSize(8); doc.setTextColor(110);
-    var pie = 'Llenada y enviada en el Sistema Académico' + (a.created_at ? ' el ' + CB.fechaLarga(a.created_at) : '') +
-      (a.id ? ' · Registro N.º ' + a.id : '') + (a.materias ? ' · Motivo: nota menor a 7 en ' + a.materias + (a.trimestre ? ' (trimestre ' + a.trimestre + ')' : '') : '');
-    doc.text(doc.splitTextToSize(pie, ancho), mx, 285);
-    var nombre = 'Acta_compromiso_' + String(a.estudiante_nombre || 'estudiante').replace(/\s+/g, '_') + '.pdf';
-    if (accion === 'abrir') window.open(doc.output('bloburl'), '_blank'); else doc.save(nombre);
+    doc.text('Nombre: ' + (a.representante || '____________________________________________'), mx, y + 12);
+    doc.text('C.I.: ______________________________', mx, y + 19);
+    var nombre = ('Acta_compromiso_' + (a.estudiante_nombre || 'estudiante') + '_' + (a.materia || '') + '_T' + a.trimestre)
+      .normalize('NFD').replace(/[^\w\s-]/g, '').replace(/\s+/g, '_') + '.pdf';
+    if (!ventana) { doc.save(nombre); return; }
+    doc.autoPrint();
+    ventana.location.href = doc.output('bloburl');
   };
 
   /* Respaldo: Excel sin formato (SheetJS) si ExcelJS no cargó */
