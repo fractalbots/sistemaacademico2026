@@ -173,6 +173,15 @@ tbody td{padding:11px 13px;font-size:.82rem;color:var(--text);vertical-align:mid
 .ctrl-curso{font-size:.81rem;color:var(--text2)}
 
 /* ── CALIFICACIONES ── */
+.av-tabs{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:3px}
+.av-tabs button{padding:6px 14px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:.78rem;color:var(--text3);cursor:pointer}
+.av-tabs button.active{background:var(--white);color:var(--text);font-weight:600;box-shadow:0 1px 5px rgba(0,0,0,.09)}
+.av-doc{border-top:1px solid var(--border);font-size:.82rem}
+.av-doc summary{display:flex;align-items:center;gap:12px;padding:10px 2px;cursor:pointer;color:var(--text)}
+.av-doc summary::before{content:'▸';color:var(--text3);font-size:.7rem}.av-doc[open] summary::before{content:'▾'}
+.av-nom{flex:1;min-width:0}.av-doc summary b{width:42px;text-align:right}
+.av-barra{width:min(180px,28vw);height:7px;border-radius:9px;background:var(--border);overflow:hidden}.av-barra i{display:block;height:100%;background:#16a34a}
+.av-doc ul{margin:0 0 12px 20px;color:var(--text2);line-height:1.8}.av-doc p{margin:0 0 12px 20px;color:var(--text2)}
 .grade-tabs{display:flex;gap:0;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:3px;margin-bottom:16px;width:fit-content}
 .grade-tab{padding:7px 18px;border-radius:7px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:.79rem;font-weight:500;color:var(--text3);cursor:pointer;transition:all .2s}
 .grade-tab.active{background:var(--white);color:var(--text);box-shadow:0 1px 5px rgba(0,0,0,.09);font-weight:600}
@@ -366,6 +375,17 @@ select.form-input{cursor:pointer}
         <div id="dash-status" style="font-size:.8rem;color:var(--text3);line-height:2">Cargando...</div>
       </div>
     </div>
+    <div class="card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div><div class="card-title" style="margin-bottom:2px">Avance de notas por docente</div>
+          <p id="avance-sub" style="font-size:.78rem;color:var(--text3)">Cargando...</p></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="av-tabs" id="av-tabs"><button class="active" onclick="cargarAvance(1)">T1</button><button onclick="cargarAvance(2)">T2</button><button onclick="cargarAvance(3)">T3</button></div>
+          <button class="btn btn-outline btn-sm" onclick="avanceExcel()">📗 Excel</button>
+        </div>
+      </div>
+      <div id="avance" style="margin-top:12px"></div>
+    </div>
   </div>
 
   <!-- ══ DOCENTES ══ -->
@@ -445,8 +465,8 @@ select.form-input{cursor:pointer}
     </div>
     <div class="curso-btns" id="curso-btns">⏳ Cargando cursos...</div>
     <div class="grade-tabs">
-      <button class="grade-tab" onclick="selTrim(1,this)">Trimestre 1</button>
-      <button class="grade-tab active" onclick="selTrim(2,this)">Trimestre 2</button>
+      <button class="grade-tab active" onclick="selTrim(1,this)">Trimestre 1</button>
+      <button class="grade-tab" onclick="selTrim(2,this)">Trimestre 2</button>
       <button class="grade-tab" onclick="selTrim(3,this)">Trimestre 3</button>
     </div>
     <div id="notas-container"><div style="text-align:center;padding:32px;color:var(--text3)">Selecciona un curso para ver las notas</div></div>
@@ -863,7 +883,7 @@ select.form-input{cursor:pointer}
     <div class="modal-body">
       <p id="modal-del-msg" style="font-size:.85rem;color:var(--text2);line-height:1.6"></p>
       <div style="margin-top:12px;padding:10px 14px;background:rgba(155,22,38,.06);border:1px solid rgba(155,22,38,.15);border-radius:8px;font-size:.76rem;color:var(--red2)">
-        ⚠️ Esta acción no se puede deshacer y borra también sus calificaciones. Si el estudiante solo se retiró, usa <b>Dar de baja</b>.
+        ⚠️ Esta acción no se puede deshacer. Si el estudiante se retiró, usa <b>Dar de baja</b> para conservar sus notas.
       </div>
     </div>
     <div class="modal-foot">
@@ -886,8 +906,8 @@ var cursos = [];
 var materias = [];
 var ctrlNotas = [];
 var currentCurso = null;
-var currentTrim = 2;
-var currentTrimSup = 2;
+var currentTrim = 1;
+var currentTrimSup = 1;
 var currentCursoSabana = null;
 var sabanaCargada = false;
 var supletorioCargado = false;
@@ -957,9 +977,50 @@ function nav(id, el){
 }
 
 async function loadAll(){
+  await trimestreInicial();
   await loadCursos();
-  await Promise.all([loadMaterias(),loadDocentes(),loadEstudiantes(),loadControl(),loadNoticias(),loadStats()]);
+  await Promise.all([loadMaterias(),loadDocentes(),loadEstudiantes(),loadControl(),loadNoticias(),loadStats(),cargarAvance()]);
   contarActasNuevas();
+}
+
+// Las pantallas de notas empiezan en el último trimestre abierto
+async function trimestreInicial(){
+  var r = await sb.from('control_notas').select('trimestre').eq('abierto',true).order('trimestre',{ascending:false}).limit(1);
+  if(r.data && r.data.length) currentTrim = r.data[0].trimestre;
+  document.querySelectorAll('.grade-tab').forEach(function(b,i){ b.classList.toggle('active', i+1===currentTrim); });
+  avanceTrim = currentTrim;
+}
+
+// ─── AVANCE DE NOTAS POR DOCENTE ───
+var avanceTrim = 1, avanceDatos = [];
+async function cargarAvance(t){
+  if(t) avanceTrim = t;
+  document.querySelectorAll('#av-tabs button').forEach(function(b,i){ b.classList.toggle('active', i+1===avanceTrim); });
+  var cont = document.getElementById('avance');
+  var r = await sb.rpc('cb_avance_notas', {p_trimestre: avanceTrim});
+  if(r.error){ cont.innerHTML = '<div class="aviso aviso-err">No se pudo cargar el avance: '+CB.esc(r.error.message)+'</div>'; return; }
+  avanceDatos = r.data || [];
+  var por = {}, orden = [];
+  avanceDatos.forEach(function(x){
+    if(!por[x.docente_id]){ por[x.docente_id] = {nombre:x.docente, est:0, ok:0, faltan:[]}; orden.push(x.docente_id); }
+    var d = por[x.docente_id]; d.est += x.estudiantes; d.ok += x.completos;
+    if(x.completos < x.estudiantes) d.faltan.push(x);
+  });
+  var lista = orden.map(function(id){ return por[id]; }).filter(function(d){ return d.est>0; });
+  var listos = lista.filter(function(d){ return !d.faltan.length; }).length;
+  document.getElementById('avance-sub').textContent = 'Año '+CB.periodo()+': '+listos+' de '+lista.length+' docentes terminaron el trimestre '+avanceTrim+'.';
+  cont.innerHTML = lista.length ? lista.map(function(d){
+    var pct = Math.floor(d.ok/d.est*100);
+    return '<details class="av-doc"><summary><span class="av-nom">'+CB.esc(d.nombre)+'</span>'+
+      '<span class="av-barra" aria-hidden="true"><i style="width:'+pct+'%"></i></span><b>'+pct+'%</b></summary>'+
+      (d.faltan.length ? '<ul>'+d.faltan.map(function(x){ return '<li>'+CB.esc(x.materia)+' · '+CB.esc(x.curso)+': '+x.completos+' de '+x.estudiantes+' completos'+(x.empezados?'':' (sin empezar)')+'</li>'; }).join('')+'</ul>'
+        : '<p>Todas sus notas están completas.</p>')+'</details>';
+  }).join('') : '<p style="color:var(--text3);font-size:.82rem">No hay docentes con materias asignadas.</p>';
+}
+function avanceExcel(){
+  if(!avanceDatos.length){ alert('No hay datos para descargar'); return; }
+  CB.excel('avance_notas_T'+avanceTrim+'_'+CB.periodo()+'.xlsx',[{nombre:'Avance T'+avanceTrim, anchos:[32,24,16,13,13,11],
+    filas:[['Docente','Materia','Curso','Estudiantes','Completos','Faltan']].concat(avanceDatos.map(function(x){ return [x.docente,x.materia,x.curso,x.estudiantes,x.completos,x.estudiantes-x.completos]; }))}]);
 }
 
 // ─── MATERIAS ───
@@ -995,15 +1056,18 @@ async function loadStats(){
 // ─── DOCENTES ───
 async function loadDocentes(){
   var r = await sb.from('profiles').select(
-    'id,nombres,apellidos,cedula,correo,user_roles(rol),docente_materia_curso(materias(nombre),cursos(nombre))'
+    'id,nombres,apellidos,cedula,correo,user_roles(rol),docente_materia_curso(activo,materias(nombre),cursos(nombre))'
   ).order('apellidos');
   if(r.error) return;
+  var rb = await sb.rpc('cb_docentes_bloqueados');
+  bloqueados = {}; (rb.data||[]).forEach(function(id){ bloqueados[id] = 1; });
   docentes = (r.data||[]).filter(function(p){
     return p.user_roles && p.user_roles.some(function(x){return x.rol==='docente';});
   });
   renderDocentes();
 }
 
+var bloqueados = {};   // docentes sin acceso al sistema
 function renderDocentes(){
   var tbody = document.getElementById('doc-tbody');
   var q = (document.getElementById('search-doc').value||'').toLowerCase();
@@ -1020,6 +1084,7 @@ function renderDocentes(){
     var mats = [];
     var curs = [];
     (d.docente_materia_curso||[]).forEach(function(x){
+      if(x.activo===false) return;
       if(x.materias && mats.indexOf(x.materias.nombre)<0) mats.push(x.materias.nombre);
       if(x.cursos && curs.indexOf(x.cursos.nombre)<0) curs.push(x.cursos.nombre);
     });
@@ -1048,26 +1113,26 @@ function renderDocentes(){
   }).join('');
 }
 
-function renderToggleDocente(userId, cedula){
+function renderToggleDocente(userId){
+  var activo = !bloqueados[userId];
   return '<div class="toggle-wrap">'+
     '<label class="toggle">'+
-    '<input type="checkbox" checked onchange="toggleAccesoDocente(\''+userId+'\',this)"/>'+
+    '<input type="checkbox" aria-label="Acceso al sistema" '+(activo?'checked ':'')+'onchange="toggleAccesoDocente(\''+userId+'\',this)"/>'+
     '<span class="tgl-slider"></span>'+
     '</label>'+
-    '<span class="tgl-label on" id="dlbl-'+userId+'">Activo</span>'+
+    '<span class="tgl-label '+(activo?'on':'off')+'">'+(activo?'Activo':'Bloqueado')+'</span>'+
     '</div>';
 }
 
 async function toggleAccesoDocente(userId, checkbox){
-  var lbl = document.getElementById('dlbl-'+userId);
-  var activo = checkbox.checked;
-  if(lbl){ lbl.textContent = activo ? 'Activo' : 'Bloqueado'; lbl.className = 'tgl-label ' + (activo?'on':'off'); }
-  // Ban/unban en auth
-  if(!activo){
-    if(!confirm('¿Bloquear acceso a este docente? No podrá ingresar al sistema.'))
-    { checkbox.checked=true; if(lbl){lbl.textContent='Activo';lbl.className='tgl-label on';} return; }
-  }
-  await sb.from('user_roles').select('user_id').eq('user_id', userId);
+  var bloquear = !checkbox.checked;
+  if(bloquear && !confirm('¿Bloquear acceso a este docente? No podrá ingresar al sistema.')){ checkbox.checked=true; return; }
+  checkbox.disabled = true;
+  var r = await sb.rpc('cb_bloquear_docente', {p_docente:userId, p_bloquear:bloquear});
+  if(r.error) alert('No se pudo cambiar el acceso: '+r.error.message);
+  else if(bloquear) bloqueados[userId] = 1;
+  else delete bloqueados[userId];
+  renderDocentes();
 }
 
 // ─── ESTUDIANTES ───
@@ -2111,16 +2176,17 @@ async function guardarDocente(){
 }
 
 function pedirEliminarDocente(userId, nombre){
-  document.getElementById('modal-del-msg').textContent =
-    '¿Eliminar al docente ' + nombre + '? Se eliminará su perfil y acceso al sistema.';
+  pedirEliminar(userId, '¿Eliminar al docente ' + nombre + '? Solo se puede si todavía no registró notas ni otros datos. Si ya no trabaja aquí, bloquea su acceso y quítale las materias.',
+    async function(){ await loadDocentes(); });
+}
+// Elimina una cuenta sin registros; la base se niega si perdería notas, pagos o historial
+function pedirEliminar(userId, texto, recargar){
+  document.getElementById('modal-del-msg').textContent = texto;
   _deleteAction = async function(){
-    // Eliminar rol docente
-    await sb.from('user_roles').delete().eq('user_id',userId).eq('rol','docente');
-    // Eliminar asignaciones
-    await sb.from('docente_materia_curso').delete().eq('docente_id',userId);
-    // El profile se mantiene por si comparte datos — solo quitar rol
+    var r = await sb.rpc('cb_eliminar_cuenta', {p_usuario:userId});
     cerrarModalEliminar();
-    await loadDocentes(); loadStats();
+    if(r.error){ alert('No se eliminó. '+r.error.message); return; }
+    await recargar(); loadStats();
   };
   document.getElementById('modal-eliminar').classList.add('open');
 }
@@ -2228,24 +2294,9 @@ async function guardarEstudiante(){
 }
 
 function pedirEliminarEstudiante(estId, nombre){
-  document.getElementById('modal-del-msg').textContent =
-    '¿Eliminar al estudiante ' + nombre + '? Se eliminará su registro y acceso al sistema.';
-  _deleteAction = async function(){
-    var e = estudiantes.find(function(x){return x.id===estId;});
-    if(e){
-      // Eliminar calificaciones del estudiante
-      await sb.from('calificaciones').delete().eq('estudiante_id',estId);
-      // Eliminar registro estudiante
-      await sb.from('estudiantes').delete().eq('id',estId);
-      // Eliminar rol
-      if(e.profiles&&e.profiles.id){
-        await sb.from('user_roles').delete().eq('user_id',e.profiles.id);
-      }
-    }
-    cerrarModalEliminar();
-    await loadEstudiantes(); loadStats();
-  };
-  document.getElementById('modal-eliminar').classList.add('open');
+  var e = estudiantes.find(function(x){return x.id===estId;});
+  if(!e || !e.profiles) return;
+  pedirEliminar(e.profiles.id, '¿Eliminar al estudiante ' + nombre + '? Solo se puede si fue creado por error y no tiene notas, pagos ni otros registros.', loadEstudiantes);
 }
 
 // ════════════════════════════════════════

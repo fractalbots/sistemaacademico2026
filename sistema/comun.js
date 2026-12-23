@@ -19,7 +19,7 @@
   var _config = null;
   CB.cargarConfig = async function (sb, forzar) {
     if (_config && !forzar) return _config;
-    var cfg = { periodo_actual: '2025-2026', sello_url: null,
+    var cfg = { periodo_actual: '2026-2027', sello_url: null,
                 nombre_colegio: 'COLEGIO PARTICULAR MIXTO "CHARLES BABBAGE"' };
     try {
       var r = await sb.from('configuracion').select('clave,valor');
@@ -28,7 +28,7 @@
     _config = cfg;
     return cfg;
   };
-  CB.periodo = function () { return (_config && _config.periodo_actual) || '2025-2026'; };
+  CB.periodo = function () { return (_config && _config.periodo_actual) || '2026-2027'; };
 
   /* ---------- Notas ----------
      Total trimestral = (promedio de 4 insumos × 0.8) + (prueba × 0.2)

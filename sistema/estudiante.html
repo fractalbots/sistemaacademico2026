@@ -541,8 +541,13 @@ async function cargarCalificaciones(){
 
   var cursoDelAnio = actual ? cursoId : ((rn.data||[])[0] ? rn.data[0].curso_id : null);
   var rm = cursoDelAnio ? await sb.from('docente_materia_curso').select(
-    'materias(id,nombre,icono), profiles(nombres,apellidos)'
+    'materias(id,nombre,icono)'
   ).eq('curso_id', cursoDelAnio).eq('activo', true).order('id') : {data:[]};
+
+  // Nombre de cada docente (solo del año actual)
+  var rdoc = actual ? await sb.rpc('cb_mis_docentes') : {data:[]};
+  var docenteDe = {};
+  (rdoc.data||[]).forEach(function(x){ docenteDe[x.materia_id] = x.docente; });
 
   var rsup = await sb.from('supletorios').select('materia_id,nota').eq('estudiante_id', estudianteId).eq('periodo', periodoSel);
   var suplMap = {};
@@ -559,7 +564,7 @@ async function cargarCalificaciones(){
     var m = row.materias;
     if(!m || materiasSeen[m.id]) return;
     materiasSeen[m.id] = true;
-    materiasData.push({ materia: Object.assign({}, m), docente: row.profiles, notas: notasMap[m.id] || {} });
+    materiasData.push({ materia: Object.assign({}, m), docente: docenteDe[m.id] || null, notas: notasMap[m.id] || {} });
   });
   // materias con notas que ya no tienen docente asignado (años anteriores)
   (rn.data||[]).forEach(function(n){
@@ -658,8 +663,8 @@ function renderGradesTable(){
     var t1 = md.t[0], t2 = md.t[1], t3 = md.t[2];
     var nT = md.t.filter(function(v){return v!==null;}).length;
     var promFinal = md.anual;   // solo si los 3 trimestres están completos
-    var docenteName = md.docente ? (md.docente.apellidos+' '+md.docente.nombres) : '—';
-    var docenteIni = md.docente ? ((md.docente.nombres||'')[0]||'').toUpperCase()+((md.docente.apellidos||'')[0]||'').toUpperCase() : '?';
+    var docenteName = md.docente ? CB.esc(md.docente) : '—';
+    var docenteIni = md.docente ? CB.esc(md.docente[0].toUpperCase()) : '?';
 
     // MAIN ROW
     var tr = document.createElement('tr');

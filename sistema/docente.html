@@ -101,6 +101,11 @@ html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);colo
 /* TRIMESTER SELECTOR */
 .trim-tabs{display:flex;gap:0;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:3px;margin-bottom:18px;width:fit-content}
 .trim-tab{padding:7px 20px;border-radius:6px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:.8rem;font-weight:500;color:var(--text3);cursor:pointer;transition:all .2s}
+.mat-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.mat-tit{font-weight:600;font-size:.88rem;color:var(--text);margin-bottom:4px}
+.mat-curso{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--white);color:var(--text);font:inherit;font-size:.8rem;font-weight:500;text-align:left;cursor:pointer}
+.mat-curso:hover,.mat-curso:focus-visible{border-color:#b3202a}
+.mat-av{font-size:.72rem;color:var(--text3);white-space:nowrap}.mat-av.medio{color:#b45309;font-weight:600}.mat-av.ok{color:#15803d;font-weight:600}
 .trim-tab.active{background:var(--white);color:var(--text);box-shadow:0 1px 5px rgba(0,0,0,.1);font-weight:600}
 
 /* STATUS BADGE */
@@ -190,7 +195,7 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
 
   <div class="sidebar-profile">
     <div class="sp-name" id="sp-name">Cargando...</div>
-    <div class="sp-sub">Período 2025–2026</div>
+    <div class="sp-sub" id="sp-periodo"></div>
     <span class="sp-badge" id="sp-materia">—</span>
   </div>
 
@@ -252,7 +257,7 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
       </div>
       <div class="stat-card">
         <div class="stat-icon">📅</div>
-        <div class="stat-num" id="dash-trim">T2</div>
+        <div class="stat-num" id="dash-trim">—</div>
         <div class="stat-label">Trimestre activo</div>
       </div>
     </div>
@@ -283,8 +288,8 @@ tbody td:first-child,tbody td:nth-child(2){text-align:left}
     </div>
 
     <div class="trim-tabs">
-      <button class="trim-tab" onclick="selTrim(1,this)">Trimestre 1</button>
-      <button class="trim-tab active" onclick="selTrim(2,this)">Trimestre 2</button>
+      <button class="trim-tab active" onclick="selTrim(1,this)">Trimestre 1</button>
+      <button class="trim-tab" onclick="selTrim(2,this)">Trimestre 2</button>
       <button class="trim-tab" onclick="selTrim(3,this)">Trimestre 3</button>
     </div>
 
@@ -341,7 +346,7 @@ let currentMateriaId = null;
 let currentCursoId = null;
 let currentCursoNombre = '';
 let currentMateriaNombre = '';
-let currentTrim = 2;
+let currentTrim = 1;
 let periodosAbiertos = {};
 let notasData = {};
 let otrosTrim = {}; // estId -> {sum,count} de los OTROS trimestres (para estado anual)
@@ -360,6 +365,7 @@ let suplMap = {};   // estId -> nota de supletorio (materia+curso actual)
   }
   currentUser = session.user;
   await CB.cargarConfig(sb);
+  document.getElementById('sp-periodo').textContent = 'Período '+CB.periodo();
 
   const {data:p} = await sb.from('profiles').select('nombres,apellidos,cedula').eq('id',session.user.id).single();
   if(p){
@@ -427,6 +433,12 @@ async function cargarPeriodos(){
     var key = p.trimestre+'-'+p.curso_id;
     periodosAbiertos[key] = p.abierto;
   });
+  // Se empieza en el último trimestre abierto en los cursos del docente
+  var misCursos = asignaciones.map(function(a){ return a.cursos.id; });
+  var abiertos = [1,2,3].filter(function(t){ return misCursos.some(function(c){ return periodosAbiertos[t+'-'+c]; }); });
+  if(abiertos.length) currentTrim = abiertos[abiertos.length-1];
+  document.getElementById('dash-trim').textContent = abiertos.length ? abiertos.map(function(t){ return 'T'+t; }).join(', ') : 'Cerrado';
+  document.querySelectorAll('.trim-tab').forEach(function(b,i){ b.classList.toggle('active', i+1===currentTrim); });
 }
 
 // ─── DASHBOARD ───
@@ -445,24 +457,37 @@ function renderDashboard(){
     document.getElementById('dash-notas').textContent = r.count||0;
   });
 
-  // Grid de cursos
+  // Cada materia con sus cursos: se toca el curso para poner notas
   var materiaMap = {};
   asignaciones.forEach(function(a){
     var mid = a.materias.id;
-    if(!materiaMap[mid]) materiaMap[mid]={nombre:a.materias.nombre,icono:a.materias.icono,cursos:[]};
-    materiaMap[mid].cursos.push(a.cursos.nombre);
+    if(!materiaMap[mid]) materiaMap[mid]={id:mid,nombre:a.materias.nombre,icono:a.materias.icono,cursos:[]};
+    materiaMap[mid].cursos.push(a.cursos);
   });
 
   var html = '';
   Object.values(materiaMap).forEach(function(m){
-    html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer" '+
-      'onclick="abrirMateria(null,null,null)">'+
-      '<div style="font-size:1.3rem;margin-bottom:6px">'+(m.icono||'📚')+'</div>'+
-      '<div style="font-weight:600;font-size:.85rem;margin-bottom:6px;color:var(--text)">'+m.nombre+'</div>'+
-      m.cursos.map(function(c){return '<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:10px;font-size:.68rem;font-weight:600;background:rgba(37,99,235,.1);color:#2563eb">'+c+'</span>';}).join('')+
-      '</div>';
+    html += '<div class="mat-card"><div class="mat-tit"><span>'+CB.esc(m.icono||'📚')+'</span> '+CB.esc(m.nombre)+'</div>'+
+      m.cursos.map(function(c){
+        return '<button type="button" class="mat-curso" onclick="abrirMateria('+m.id+','+c.id+',document.getElementById(\'nav-'+m.id+'-'+c.id+'\'))">'+
+          '<span>'+CB.esc(c.nombre)+'</span><span class="mat-av" id="av-'+m.id+'-'+c.id+'"></span></button>';
+      }).join('')+'</div>';
   });
   document.getElementById('dash-cursos-grid').innerHTML = html||'<p style="color:var(--text3);font-size:.82rem">No hay asignaciones registradas.</p>';
+  pintarAvance();
+}
+
+// Cuántos estudiantes tienen todas sus notas en el trimestre abierto
+async function pintarAvance(){
+  var r = await sb.rpc('cb_avance_notas', {p_trimestre: currentTrim});
+  if(r.error || !r.data) return;
+  r.data.forEach(function(x){
+    var el = document.getElementById('av-'+x.materia_id+'-'+x.curso_id);
+    if(!el || x.docente_id!==currentUser.id) return;
+    var listo = x.estudiantes>0 && x.completos>=x.estudiantes;
+    el.textContent = listo ? '✔ T'+currentTrim+' completo' : 'T'+currentTrim+': '+x.completos+' de '+x.estudiantes;
+    el.className = 'mat-av '+(listo?'ok':(x.empezados?'medio':''));
+  });
 }
 
 // ─── ABRIR MATERIA + CURSO ───
@@ -473,6 +498,8 @@ function abrirMateria(materiaId, cursoId, el){
     if(asig.length){ cursoId=asig[0].cursos.id; materiaId=asig[0].materias.id; }
   }
   if(!materiaId||!cursoId) return;
+  if(notasSinGuardar && !confirm('Hay notas escritas que no has guardado. ¿Salir sin guardarlas?')) return;
+  notasSinGuardar = false;
 
   currentMateriaId = materiaId;
   currentCursoId = cursoId;
@@ -496,6 +523,8 @@ function abrirMateria(materiaId, cursoId, el){
 
 // ─── SELECTOR TRIMESTRE ───
 function selTrim(t, btn){
+  if(notasSinGuardar && !confirm('Hay notas escritas que no has guardado. ¿Cambiar de trimestre sin guardarlas?')) return;
+  notasSinGuardar = false;
   currentTrim = t;
   document.querySelectorAll('.trim-tab').forEach(function(b){b.classList.remove('active');});
   btn.classList.add('active');
@@ -538,12 +567,16 @@ async function cargarNotas(){
   }
 
   // Cargar notas existentes
-  var {data:notas} = await sb.from('calificaciones').select('*')
-    .eq('docente_id',currentUser.id)
+  var {data:notas, error:notErr} = await sb.from('calificaciones').select('*')
     .eq('materia_id',currentMateriaId)
     .eq('curso_id',currentCursoId)
     .eq('trimestre',currentTrim)
     .eq('periodo',CB.periodo());
+  if(notErr){   // sin las notas guardadas no se muestra la tabla vacía: se podrían pisar
+    document.getElementById('btn-guardar').disabled = true;
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:32px;color:var(--red)">No se pudieron cargar las notas. Revisa el internet y vuelve a abrir el curso.</td></tr>';
+    return;
+  }
 
   await ACT.cargar();   // actividades abiertas en cada insumo
   listaEstudiantes = ests.map(function(e){ var p=e.profiles||{}; return {id:e.id, nombre:(p.apellidos||'')+' '+(p.nombres||'')}; });
@@ -646,7 +679,7 @@ function promAnualNum(estId, totalActual){
   var o = otrosTrim[estId] || {sum:0,count:0};
   var sum = o.sum, count = o.count;
   if(totalActual!==null && totalActual!==undefined && !isNaN(totalActual)){ sum += totalActual; count += 1; }
-  return count===3 ? sum/3 : null;
+  return count===3 ? Math.round(sum/3*100)/100 : null;
 }
 // Veredicto: usa el promedio anual y, si hay supletorio rendido, la nota del supletorio
 function veredictoBadge(prom, supl){
@@ -668,16 +701,17 @@ async function guardarSuplDoc(estId){
   el.style.borderColor = 'rgba(217,119,6,.4)';
   try{
     if(txt===''){
+      var rb = await sb.from('supletorios').delete().eq('estudiante_id',Number(estId)).eq('materia_id',currentMateriaId).eq('periodo',CB.periodo());
+      if(rb.error) throw rb.error;
       suplMap[estId] = null;
-      await sb.from('supletorios').delete().eq('estudiante_id',Number(estId)).eq('materia_id',currentMateriaId).eq('periodo',CB.periodo());
     } else {
       var n = parseFloat(txt);
       if(isNaN(n)||n<0||n>10){ el.style.borderColor='var(--red)'; alert('La nota de supletorio debe ser un número entre 0 y 10'); return; }
-      suplMap[estId] = n;
       var r = await sb.from('supletorios').upsert(
         {estudiante_id:Number(estId), materia_id:currentMateriaId, curso_id:currentCursoId, periodo:CB.periodo(), nota:n, updated_at:new Date().toISOString()},
         {onConflict:'estudiante_id,materia_id,periodo'});
       if(r.error) throw r.error;
+      suplMap[estId] = n;
     }
     el.style.borderColor = 'var(--green)';
     var pendiente = notasSinGuardar;
@@ -737,26 +771,20 @@ async function guardarTodo(){
   btn.disabled=true; btn.textContent='⏳ Guardando...';
   msg.className='save-msg'; msg.textContent='Guardando notas...';
 
-  // Obtener todos los estudiantes de la tabla
   var rows=document.querySelectorAll('#notas-tbody tr[id^="row-"]');
-  var errores=0; var guardados=0;
+  var malas=0, payload=[];
 
-  for(var i=0;i<rows.length;i++){
-    var row=rows[i];
+  rows.forEach(function(row){
     var estId=row.id.replace('row-','');
     var g=function(pfx){ var el=document.getElementById(pfx+estId); return el&&el.value!==''?parseFloat(el.value):null; };
     var i1=g('i1-'), i2=g('i2-'), i3=g('i3-'), i4=g('i4-'), pr=g('pr-');
+    var vals=[i1,i2,i3,i4,pr].filter(function(v){return v!==null;});
 
     // Solo guardar si hay algún dato (o si se borraron notas que ya existían)
-    var existia = !!notasData[estId];
-    if(i1===null&&i2===null&&i3===null&&i4===null&&pr===null&&!existia) continue;
+    if(!vals.length && !notasData[estId]) return;
+    if(vals.some(function(v){return v<0||v>10;})){ malas++; return; }
 
-    // Validar rango
-    var vals=[i1,i2,i3,i4,pr].filter(function(v){return v!==null;});
-    var invalid=vals.some(function(v){return v<0||v>10;});
-    if(invalid){ errores++; continue; }
-
-    var payload={
+    payload.push({
       estudiante_id: parseInt(estId),
       materia_id: currentMateriaId,
       curso_id: currentCursoId,
@@ -765,23 +793,42 @@ async function guardarTodo(){
       periodo: CB.periodo(),
       insumo1: i1, insumo2: i2, insumo3: i3, insumo4: i4,
       prueba: pr
-    };
-
-    var {error}=await sb.from('calificaciones').upsert(payload,{
-      onConflict:'estudiante_id,materia_id,trimestre,periodo'
     });
+  });
 
-    if(error){ errores++; } else { guardados++; }
+  // Todas las filas van juntas en un solo envío. Si la base rechaza el grupo,
+  // se intenta una por una para que una fila con problema no detenga al resto.
+  var guardar=async function(filas){
+    try{ return (await sb.from('calificaciones').upsert(filas,{onConflict:'estudiante_id,materia_id,trimestre,periodo'})).error; }
+    catch(e){ return e; }
+  };
+  var error=payload.length ? await guardar(payload) : null, fallas=[];
+  if(error && error.code && payload.length>1){
+    for(var i=0;i<payload.length;i++){
+      var e1=await guardar([payload[i]]);
+      if(e1){ error=e1; fallas.push(payload[i].estudiante_id); }
+    }
+    if(!fallas.length) error=null;
   }
 
   btn.disabled=false; btn.textContent='💾 Guardar Todo';
-  if(errores>0){
-    msg.className='save-msg err'; msg.textContent='⚠️ '+errores+' error(es). Verifica que las notas estén entre 0 y 10.';
-  } else {
-    msg.className='save-msg ok'; msg.textContent='✅ '+guardados+' registros guardados correctamente';
-    setTimeout(function(){ msg.className='save-msg'; msg.textContent='Pulsa Guardar Todo cuando termines'; },4000);
+  if(error){
+    var cerrado=/row-level security/i.test(error.message||'');
+    msg.className='save-msg err';
+    if(fallas.length && fallas.length<payload.length){
+      var quienes=listaEstudiantes.filter(function(x){ return fallas.indexOf(x.id)>=0; }).map(function(x){ return x.nombre; });
+      msg.textContent='⚠️ Se guardó todo menos: '+quienes.join(', ')+'. Avisa al administrador.';
+    } else msg.textContent=cerrado ? '⚠️ No se guardó: el trimestre está cerrado o ya no tienes asignada esta materia.'
+                            : '⚠️ No se guardó. Revisa el internet y pulsa Guardar otra vez. ('+(error.message||error)+')';
+    return false;
   }
-  if(errores>0) return false;   // sin recargar, para no perder lo que falta corregir
+  if(malas){   // sin recargar, para no perder lo que falta corregir
+    msg.className='save-msg err';
+    msg.textContent='⚠️ '+malas+(malas===1?' estudiante tiene':' estudiantes tienen')+' una nota fuera de 0 a 10 (en rojo) y no se guardó. Lo demás sí se guardó.';
+    return false;
+  }
+  msg.className='save-msg ok'; msg.textContent='✅ '+payload.length+' registros guardados correctamente';
+  setTimeout(function(){ msg.className='save-msg'; msg.textContent='Pulsa Guardar Todo cuando termines'; },4000);
   // Recargar para mostrar totales calculados
   await cargarNotas();
   return true;
@@ -798,6 +845,9 @@ ACT.iniciar({
   antesDeAbrir: async function(){ return notasSinGuardar ? await guardarTodo() : true; },
   alCerrar: cargarNotas
 });
+
+// Aviso del navegador al salir con notas sin guardar
+window.addEventListener('beforeunload', function(ev){ if(notasSinGuardar) ev.preventDefault(); });
 
 // ─── SIDEBAR MÓVIL ───
 function toggleSidebar(){
@@ -818,6 +868,7 @@ function showSection(id, el){
   document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
   var sec=document.getElementById('sec-'+id);
   if(sec) sec.classList.add('active');
+  if(id==='dashboard') pintarAvance();
   if(el){
     document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
     el.classList.add('active');
