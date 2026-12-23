@@ -582,15 +582,14 @@
     agregarSeccion('f2-docs', '<div class="f2-head"><div><h2>📜 Documentos y certificados</h2><p>Certificados de matrícula y promoción en PDF con el sello, firmas y un número de registro.</p></div></div>' +
       '<div class="f2-grid2"><div class="f2-card"><h3>Emitir un documento</h3><div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Buscar estudiante (apellido o cédula)</label>' +
       '<input class="f2-in" id="f2-d-buscar" oninput="F2.buscarEst()" placeholder="Escribe al menos 3 letras"/></div></div><div id="f2-d-res"></div></div>' +
-      '<div class="f2-card"><h3>Datos para las firmas</h3><div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Rector(a)</label><input class="f2-in" id="f2-cfg-rector"/></div></div>' +
-      '<div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Secretario(a)</label><input class="f2-in" id="f2-cfg-secretaria"/></div></div>' +
+      '<div class="f2-card"><h3>Datos del colegio</h3><p style="font-size:.8rem;color:#6b7280;margin:0 0 10px">El rector, la secretaria y el sello se ponen en <b>Firmas y sello</b>.</p>' +
       '<div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Ciudad</label><input class="f2-in" id="f2-cfg-ciudad"/></div><div style="flex:1"><label>Código AMIE</label><input class="f2-in" id="f2-cfg-amie"/></div></div>' +
       '<div class="f2-row" style="margin-bottom:8px"><div style="flex:1"><label>Jornada (sale en el Cuadro final)</label><input class="f2-in" id="f2-cfg-jornada" placeholder="VESPERTINA"/></div></div>' +
       '<button class="f2-btn" onclick="F2.guardarFirmas(this)">💾 Guardar</button><div id="f2-cfg-msg" class="f2-aviso"></div></div></div>' +
       '<div class="f2-card"><h3>Últimos documentos emitidos</h3><div id="f2-d-hist"></div></div>');
     ACCION['f2-docs'] = async function () {
       var cfg = await CB.cargarConfig(F2.sb, true);
-      ['rector', 'secretaria', 'ciudad', 'amie', 'jornada'].forEach(function (k) { $('f2-cfg-' + k).value = cfg[k] || ''; });
+      ['ciudad', 'amie', 'jornada'].forEach(function (k) { $('f2-cfg-' + k).value = cfg[k] || ''; });
       historialDocs();
     };
   }
@@ -853,7 +852,7 @@
 
   /* --- Admin: documentos y certificados --- */
   F2.guardarFirmas = async function (btn) {
-    var filas = ['rector', 'secretaria', 'ciudad', 'amie', 'jornada'].map(function (k) { return { clave: k, valor: $('f2-cfg-' + k).value.trim() || null, updated_at: new Date().toISOString() }; });
+    var filas = ['ciudad', 'amie', 'jornada'].map(function (k) { return { clave: k, valor: $('f2-cfg-' + k).value.trim() || null, updated_at: new Date().toISOString() }; });
     btn.disabled = true;
     var r = await F2.sb.from('configuracion').upsert(filas, { onConflict: 'clave' }).select('clave');
     btn.disabled = false;
@@ -976,12 +975,15 @@
     y = Math.max(y + 34, 228);
     if (y > 262) { doc.addPage(); y = 60; }
     doc.setDrawColor(90); doc.setLineWidth(0.3);
-    doc.line(mx + 5, y, mx + 70, y); doc.line(W - mx - 70, y, W - mx - 5, y);
+    doc.line(mx, y, mx + 60, y); doc.line(W - mx - 60, y, W - mx, y);
     if (sello) { try { doc.addImage(sello, 'PNG', W / 2 - 16, y - 26, 32, 32); } catch (er) {} }
     doc.setFontSize(9.5); doc.setFont('helvetica', 'bold');
-    doc.text(cfg.rector || ' ', mx + 37.5, y + 5, { align: 'center' }); doc.text(cfg.secretaria || ' ', W - mx - 37.5, y + 5, { align: 'center' });
+    // un nombre largo baja a otra línea para no quedar debajo del sello
+    var rec = doc.splitTextToSize(cfg.rector || ' ', 60), sec = doc.splitTextToSize(cfg.secretaria || ' ', 60);
+    doc.text(rec, mx + 30, y + 5, { align: 'center' }); doc.text(sec, W - mx - 30, y + 5, { align: 'center' });
+    y += (Math.max(rec.length, sec.length) - 1) * 4;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-    doc.text('RECTOR(A)', mx + 37.5, y + 10, { align: 'center' }); doc.text('SECRETARIO(A)', W - mx - 37.5, y + 10, { align: 'center' });
+    doc.text('RECTOR(A)', mx + 30, y + 10, { align: 'center' }); doc.text('SECRETARIO(A)', W - mx - 30, y + 10, { align: 'center' });
     doc.setFontSize(7); doc.setTextColor(140);
     doc.text('Documento N.º ' + codigo + ' · generado el ' + f.toLocaleString('es-EC'), W / 2, 290, { align: 'center' });
     doc.save(archivoSeguro((tipo === 'matricula' ? 'certificado_matricula_' : 'certificado_promocion_') + (p.apellidos || '') + '_' + per + '.pdf'));

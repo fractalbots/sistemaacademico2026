@@ -125,8 +125,11 @@
     doc.setDrawColor(120); doc.setLineWidth(0.3);
     doc.line(25, y, 85, y); doc.line(W - 85, y, W - 25, y);
     doc.setFontSize(8); doc.setTextColor(60); doc.setFont('helvetica', 'normal');
-    doc.text('Rector(a)', 55, y + 5, { align: 'center' });
-    doc.text('Secretaría', W - 55, y + 5, { align: 'center' });
+    var c = _config || {};
+    [[c.rector, 'Rector(a)', 55], [c.secretaria, 'Secretario(a)', W - 55]].forEach(function (f) {
+      if (f[0]) doc.text(f[0], f[2], y + 4, { align: 'center' });
+      doc.text(f[1], f[2], y + (f[0] ? 8 : 5), { align: 'center' });
+    });
     if (selloImg) { try { doc.addImage(selloImg, 'PNG', W / 2 - 15, y - 22, 30, 30); } catch (e) {} }
     return y + 10;
   };
