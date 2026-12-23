@@ -46,7 +46,7 @@ Los archivos son HTML simples (no hay que compilar nada). Opciones:
 - También se arregló que una nota de **0** se mostraba como casilla vacía al docente.
 
 ### 4. Sello y fotos
-- **Admin → Sello del colegio:** subir el PNG del sello. Aparece en los PDF y en el login.
+- **Admin → Firmas y sello:** escribir los nombres del rector y de la secretaria y subir el PNG del sello. Salen en los PDF; el sello también en el login.
 - **Estudiante:** clic en su círculo de perfil o en "📷 Cambiar foto". La foto se ve también en la lista de estudiantes del admin.
 
 ### 5. Dar de baja
@@ -110,7 +110,7 @@ No hace falta. El sistema es HTML estático + Supabase: es lo más rápido y est
 - **Horarios:** se arma el horario de cada curso con las materias asignadas. El sistema **no deja** poner a un docente en dos cursos a la misma hora ni dos clases cruzadas en un curso. Exporta a Excel (todos los cursos) y PDF.
 - **Calendario:** feriados, exámenes, reuniones, actividades y entregas; para todos, solo docentes, o un curso.
 - **Asistencia:** reporte por curso y fechas (faltas, justificadas, atrasos, % de asistencia, en rojo si es menor al 85 %). Clic en un estudiante para ver el detalle y **justificar** faltas. Excel.
-- **Documentos y certificados:** certificado de **matrícula** y de **promoción** en PDF con sello, firmas del rector y secretaría y número de registro. El de promoción solo se emite si el estudiante aprobó todo. También desde el botón **📜** en la lista de estudiantes. Aquí se guardan los nombres del rector, secretario, ciudad y código AMIE.
+- **Documentos y certificados:** certificado de **matrícula** y de **promoción** en PDF con sello, firmas del rector y secretaría y número de registro. El de promoción solo se emite si el estudiante aprobó todo. También desde el botón **📜** en la lista de estudiantes. Aquí se guardan la ciudad y el código AMIE; los nombres del rector y la secretaria van en **Firmas y sello**.
 
 **Docente** (menú "Aula"):
 - **Tomar asistencia:** elige materia, curso y fecha; marca P (presente), A (atraso), F (falta) o J (justificada). Botón "Todos presentes".
@@ -170,7 +170,7 @@ Solo cambia la apariencia; la lógica, la base de datos y las exportaciones no s
 - **PF** = promedio anual de la materia. Si la recuperó en el supletorio, queda en 7.00. Notas menores a 7 en rojo.
 - **OBSERVACIONES**: "PIERDE EL AÑO" (no aprobó el supletorio), "SUPLETORIO" (le falta rendirlo) o "INCOMPLETO" (faltan notas; en ese caso no sale el promedio).
 - **Comportamiento**: en la Sábana Anual hay una columna nueva **Comp.** para elegir A, B, C, D o E. Se guarda sola.
-- Jornada, rectora y secretario se cambian en **Documentos y certificados → Datos para las firmas**.
+- La jornada se cambia en **Documentos y certificados → Datos del colegio**; rectora y secretario, en **Firmas y sello**.
 
 ### Tesorero
 - **Admin → 💰 Tesorería**: crear la cuenta del tesorero (cédula, nombres, apellidos). Usuario y contraseña inicial: su cédula; al entrar la primera vez debe crear una contraseña nueva.

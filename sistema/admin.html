@@ -279,7 +279,7 @@ select.form-input{cursor:pointer}
     <div class="nav-label">General</div>
     <div class="nav-item active" onclick="nav('dashboard',this)"><span class="ni">🏠</span> Dashboard</div>
     <div class="nav-item" onclick="nav('noticias',this)"><span class="ni">📢</span> Noticias</div>
-    <div class="nav-item" onclick="nav('institucion',this)"><span class="ni">🏛️</span> Sello del colegio</div>
+    <div class="nav-item" onclick="nav('institucion',this)"><span class="ni">🏛️</span> Firmas y sello</div>
     <div class="nav-item" onclick="location.href='admin-web.html'"><span class="ni">🌐</span> Página web</div>
     <div class="nav-item" onclick="CB.abrirMiCuenta(sb,{esEstudiante:false})"><span class="ni">👤</span> Mi cuenta</div>
   </div>
@@ -650,9 +650,19 @@ select.form-input{cursor:pointer}
   <!-- ══ SELLO DEL COLEGIO ══ -->
   <div class="section" id="sec-institucion">
     <div class="section-head">
-      <div><h2>Sello del colegio</h2><p>Se usa en los PDF (calificaciones, sábana, libretas) y en la pantalla de login</p></div>
+      <div><h2>Firmas y sello</h2><p>Salen en los certificados, las libretas y los demás documentos en PDF. El sello también sale en la pantalla de login</p></div>
+    </div>
+    <div class="card" style="max-width:620px;margin-bottom:18px">
+      <h3 style="font-size:.95rem;margin-bottom:12px">Nombres para las firmas</h3>
+      <label class="form-label" for="firma-rector">Rector(a)</label>
+      <input class="form-input" id="firma-rector" maxlength="60" placeholder="Título, nombres y apellidos" style="display:block;width:100%;margin:4px 0 12px"/>
+      <label class="form-label" for="firma-secretaria">Secretario(a)</label>
+      <input class="form-input" id="firma-secretaria" maxlength="60" placeholder="Título, nombres y apellidos" style="display:block;width:100%;margin:4px 0 14px"/>
+      <button class="btn btn-primary btn-sm" onclick="guardarFirmas(this)">💾 Guardar nombres</button>
+      <div id="firmas-msg" class="aviso" role="status" style="display:none;margin-top:10px"></div>
     </div>
     <div class="card" style="max-width:620px">
+      <h3 style="font-size:.95rem;margin-bottom:12px">Sello del colegio</h3>
       <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
         <div class="sello-preview" id="sello-preview"><span style="font-size:.75rem;color:var(--text3)">Sin sello</span></div>
         <div style="flex:1;min-width:220px">
@@ -965,10 +975,10 @@ function nav(id, el){
   var sec = document.getElementById('sec-'+id);
   if(sec) sec.classList.add('active');
   if(el) el.classList.add('active');
-  var T={dashboard:'Dashboard',docentes:'Docentes',estudiantes:'Estudiantes',calificaciones:'Calificaciones',sabana:'Sábana Anual',supletorio:'Supletorio',control:'Control de Notas',noticias:'Noticias',institucion:'Sello del colegio',anio:'Año lectivo / Matrículas',tesoreria:'Tesorería',actas:'Actas y reuniones'};
+  var T={dashboard:'Dashboard',docentes:'Docentes',estudiantes:'Estudiantes',calificaciones:'Calificaciones',sabana:'Sábana Anual',supletorio:'Supletorio',control:'Control de Notas',noticias:'Noticias',institucion:'Firmas y sello',anio:'Año lectivo / Matrículas',tesoreria:'Tesorería',actas:'Actas y reuniones'};
   if(id==='sabana' && !sabanaCargada){ sabanaCargada=true; loadSabanaCursos(); }
   if(id==='supletorio' && !supletorioCargado){ supletorioCargado=true; loadSupletorio(); }
-  if(id==='institucion') cargarSelloPreview();
+  if(id==='institucion'){ cargarSelloPreview(); cargarFirmas(); }
   if(id==='anio') prepararAnio();
   if(id==='tesoreria'){ cargarTesoreros(); document.getElementById('tes-avisos').checked = String((cfg||{}).avisos_pago||'').toLowerCase()==='si'; }
   if(id==='actas'){ cargarActas(); cargarReunionesAdmin(); }
@@ -2416,8 +2426,23 @@ async function libretaEstudiante(estId, formato){
 }
 
 // ════════════════════════════════════════
-// SELLO DEL COLEGIO
+// FIRMAS Y SELLO DEL COLEGIO
 // ════════════════════════════════════════
+function cargarFirmas(){
+  ['rector','secretaria'].forEach(function(k){ document.getElementById('firma-'+k).value = cfg[k]||''; });
+}
+async function guardarFirmas(btn){
+  var el = document.getElementById('firmas-msg'), ahora = new Date().toISOString();
+  btn.disabled = true;
+  var r = await sb.from('configuracion').upsert(['rector','secretaria'].map(function(k){
+    return {clave:k, valor:document.getElementById('firma-'+k).value.trim()||null, updated_at:ahora};
+  }), {onConflict:'clave'}).select('clave');
+  btn.disabled = false;
+  var mal = r.error || !r.data.length;
+  el.className = 'aviso aviso-'+(mal?'err':'ok'); el.style.display = 'block';
+  el.textContent = mal ? 'No se guardó: '+(r.error?r.error.message:'sin permiso') : '✅ Nombres guardados. Ya salen en los documentos.';
+  if(!mal) cfg = await CB.cargarConfig(sb, true);
+}
 function selloMsg(txt, tipo){
   var el = document.getElementById('sello-msg');
   el.className = 'aviso aviso-'+(tipo||'ok'); el.innerHTML = txt; el.style.display='block';
@@ -2436,7 +2461,7 @@ async function subirSello(btn){
     var url = sb.storage.from('institucion').getPublicUrl('sello.png').data.publicUrl + '?v=' + Date.now();
     var r = await sb.from('configuracion').upsert({clave:'sello_url', valor:url, updated_at:new Date().toISOString()}, {onConflict:'clave'});
     if(r.error) throw r.error;
-    cfg.sello_url = url;
+    cfg = await CB.cargarConfig(sb, true);
     cargarSelloPreview();
     selloMsg('✅ Sello guardado. Ya aparece en los PDF y en el login.');
   }catch(err){
@@ -2448,7 +2473,7 @@ async function quitarSello(){
   if(!confirm('¿Quitar el sello de los documentos?')) return;
   var r = await sb.from('configuracion').upsert({clave:'sello_url', valor:null, updated_at:new Date().toISOString()}, {onConflict:'clave'});
   if(r.error){ selloMsg('Error: '+CB.esc(r.error.message),'err'); return; }
-  cfg.sello_url = null; cargarSelloPreview(); selloMsg('Sello quitado.');
+  cfg = await CB.cargarConfig(sb, true); cargarSelloPreview(); selloMsg('Sello quitado.');
 }
 
 // ════════════════════════════════════════
