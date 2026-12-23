@@ -4,6 +4,9 @@
      2. Aviso de nota menor a 7 en un trimestre + ACTA DE COMPROMISO:
         una por materia. El representante la imprime, la firma con
         esfero y la entrega en el colegio (no se firma en pantalla).
+     3. Aviso de cada nota que pone el docente (actividades, insumos y
+        prueba). Nota 0 = no entregó o sacó 0; casilla vacía = el docente
+        todavía no califica, y no genera aviso.
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -37,6 +40,13 @@
       '.ap-btn.sec{background:#fff;color:#344054;border:1px solid #d0d5dd}' +
       '.ap-acta{display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid #fecdca}' +
       '.ap-acta .ap-btn{margin-top:0}.ap-acta .ap-bts{display:flex;gap:8px;flex-wrap:wrap}' +
+      '.ap-azul{background:#f5f8ff;border-color:#c7d7fe;color:#1d2330}' +
+      '.ap-notas{list-style:none;margin:8px 0 0;padding:0}' +
+      '.ap-notas li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid rgba(16,24,40,.1);font-size:.88rem;line-height:1.4}' +
+      '.ap-notas li>span:first-child{min-width:0;overflow-wrap:anywhere}.ap-notas small{display:block;color:#667085;font-size:.78rem}' +
+      '.ap-nota{flex:none;max-width:45%;text-align:center;font-weight:700;font-size:.84rem;border-radius:8px;padding:4px 10px;background:#dcfce7;color:#166534}' +
+      '.ap-nota.baja{background:#fef0c7;color:#7a2e0e}.ap-nota.cero{background:#fee4e2;color:#912018}' +
+      '.ap-card details{margin-top:8px}.ap-card summary{cursor:pointer;font-weight:600;font-size:.86rem;padding:6px 0}' +
       '@media(max-width:620px){.ap-acta .ap-bts{width:100%}.ap-acta .ap-btn{flex:1}}';
     document.head.appendChild(st);
   }
@@ -50,14 +60,15 @@
     return c;
   }
 
-  /* ctx = { estudianteId, periodo, curso, nombre, cedula, representante, materias:[{id, nombre, docente, t:[t1,t2,t3]}] } */
+  /* ctx = { estudianteId, periodo, curso, nombre, cedula, representante, materias:[{id, nombre, docente, t:[t1,t2,t3], notas:{1:fila,2:fila,3:fila}, acts:{1:[],2:[],3:[]}}] } */
   P.iniciar = async function (cliente, datos) {
     sb = cliente; ctx = datos; estilos();
     var cfg0 = await CB.cargarConfig(sb); ctx.amie = cfg0.amie;
     if (!ctx.periodo) ctx.periodo = CB.periodo();
     var c = contenedor(); c.innerHTML = '';
-    var cR = document.createElement('div'), cA = document.createElement('div'), cP = document.createElement('div');
-    [cR, cA, cP].forEach(function (x) { x.style.display = 'contents'; c.appendChild(x); });
+    var cR = document.createElement('div'), cN = document.createElement('div'), cA = document.createElement('div'), cP = document.createElement('div');
+    [cR, cN, cA, cP].forEach(function (x) { x.style.display = 'contents'; c.appendChild(x); });
+    avisoNotas(cN);
     await Promise.all([avisoReuniones(cR), avisoActa(cA), avisoPagos(cP)]);
   };
 
@@ -110,6 +121,69 @@
         };
       });
     });
+  }
+
+  /* ---------- Notas que va poniendo el docente ---------- */
+  function notasPuestas() {
+    var res = [];
+    (ctx.materias || []).forEach(function (m) {
+      [1, 2, 3].forEach(function (t) {
+        var acts = (m.acts || {})[t] || [], fila = (m.notas || {})[t] || {}, conActs = {};
+        acts.forEach(function (a) {
+          conActs[a.insumo] = 1;
+          var x = (a.actividad_notas || [])[0], n = x ? CB.num(x.nota) : null;
+          if (n === null) return;
+          var f = a.fecha.split('-');
+          res.push({ k: 'a' + a.id, titulo: a.titulo, pie: m.nombre + ' · ' + f[2] + '/' + f[1] + '/' + f[0], nota: n, cuando: x.updated_at });
+        });
+        // Notas escritas directo en la tabla del docente (insumo sin actividades y prueba)
+        [1, 2, 3, 4, 'p'].forEach(function (i) {
+          var n = CB.num(i === 'p' ? fila.prueba : fila['insumo' + i]);
+          if (n === null || conActs[i]) return;
+          res.push({ k: ['c', m.id, t, i].join('-'), titulo: i === 'p' ? 'Prueba trimestral' : 'Insumo ' + i, pie: m.nombre + ' · Trimestre ' + t, nota: n, cuando: fila.updated_at });
+        });
+      });
+    });
+    return res.sort(function (a, b) { return String(b.cuando || '').localeCompare(String(a.cuando || '')); });
+  }
+
+  // Lo ya visto se recuerda en cada teléfono: si el estudiante lo revisa en
+  // el suyo, al representante le sigue saliendo como nuevo en el de él.
+  function claveVistas() { return 'cb_notas_vistas_' + ctx.estudianteId + '_' + ctx.periodo; }
+  function leerVistas() { try { return JSON.parse(localStorage.getItem(claveVistas())) || {}; } catch (e) { return {}; } }
+
+  function listaNotas(l) {
+    return '<ul class="ap-notas">' + l.map(function (x) {
+      return '<li><span><b>' + esc(x.titulo) + '</b><small>' + esc(x.pie) + '</small></span>' +
+        '<span class="ap-nota' + (x.nota === 0 ? ' cero' : x.nota < 7 ? ' baja' : '') + '">' +
+        (x.nota === 0 ? 'No entregó o sacó 0' : x.nota.toFixed(2)) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+
+  function avisoNotas(c) {
+    var todas = notasPuestas(), vistas = leerVistas();
+    c.innerHTML = '';
+    if (!todas.length) return;
+    var nuevas = todas.filter(function (x) { return vistas[x.k] !== x.nota; });   // nota corregida = nueva otra vez
+    var ceros = nuevas.filter(function (x) { return x.nota === 0; });
+    var otras = nuevas.filter(function (x) { return x.nota !== 0; });
+    var orden = ceros.concat(otras), MAX = 6;
+    var div = document.createElement('div');
+    div.className = 'ap-card ' + (ceros.length ? 'ap-rojo' : 'ap-azul');
+    div.innerHTML = '<div class="ap-ic">🔔</div><div style="flex:1;min-width:0">' + (nuevas.length
+      ? '<h3>' + (nuevas.length === 1 ? 'Hay 1 nota nueva' : 'Hay ' + nuevas.length + ' notas nuevas') + '</h3>' +
+        (ceros.length ? '<p>' + (ceros.length === 1 ? 'En 1 no entregó o sacó 0.' : 'En ' + ceros.length + ' no entregó o sacó 0.') + ' Converse con su representado y con el docente.</p>' : '') +
+        listaNotas(orden.slice(0, MAX)) +
+        (orden.length > MAX ? '<details><summary>Ver ' + (orden.length - MAX) + ' más</summary>' + listaNotas(orden.slice(MAX)) + '</details>' : '') +
+        '<button type="button" class="ap-btn">✔ Ya las revisé</button>'
+      : '<h3>No hay notas nuevas</h3><details><summary>Ver las últimas notas</summary>' + listaNotas(todas.slice(0, 10)) + '</details>') + '</div>';
+    c.appendChild(div);
+    var b = div.querySelector('.ap-btn');
+    if (b) b.onclick = function () {
+      var v = {}; todas.forEach(function (x) { v[x.k] = x.nota; });
+      try { localStorage.setItem(claveVistas(), JSON.stringify(v)); } catch (e) { /* sin almacenamiento: volverán a salir */ }
+      avisoNotas(c);
+    };
   }
 
   /* ---------- 1. Pagos ---------- */

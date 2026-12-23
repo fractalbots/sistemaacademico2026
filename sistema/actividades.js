@@ -152,7 +152,7 @@
       }).join('') + '<td class="act-prom" id="act-prom-' + e.id + '"></td></tr>';
     }).join('') + '</tbody></table>';
     ctx.estudiantes.forEach(function (e) { promedio(e.id); });
-    mensaje(ctx.abierto ? 'Las notas se guardan solas. Casilla vacía = no cuenta en el promedio; si no entregó, pon 0.' : 'Período cerrado: solo lectura.');
+    mensaje(ctx.abierto ? 'Las notas se guardan solas. Si no entregó, pon 0: al representante le sale el aviso. Casilla vacía = aún sin calificar, no cuenta ni avisa.' : 'Período cerrado: solo lectura.');
   }
 
   function promedio(est) {
