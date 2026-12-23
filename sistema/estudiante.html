@@ -479,7 +479,7 @@ async function cargarPerfil(userId){
   avisosRepresentante();
   CB.exigirCambioClave(sb, true);
 }
-// Avisos para el representante: pagos pendientes y acta de compromiso (nota < 7)
+// Avisos para el representante: notas nuevas, pagos pendientes y acta de compromiso (nota < 7)
 async function avisosRepresentante(){
   if(!window.PADRES || periodoSel !== CB.periodo()) return;
   var rr = await sb.from('estudiantes').select('representante').eq('id', estudianteId).maybeSingle();
@@ -489,7 +489,10 @@ async function avisosRepresentante(){
       nombre: perfilActual ? ((perfilActual.apellidos||'')+' '+(perfilActual.nombres||'')).trim().toUpperCase() : '',
       cedula: perfilActual ? perfilActual.cedula : '',
       representante: rr.data ? (rr.data.representante||'') : '',
-      materias: materiasData.map(function(md){ return {id: md.materia.id, nombre: md.materia.nombre, docente: md.docente, t: md.t || []}; })
+      materias: materiasData.map(function(md){ 
+        var acts = {}; [1,2,3].forEach(function(t){ acts[t] = actividadesMap[md.materia.id+'-'+t] || []; });
+        return {id: md.materia.id, nombre: md.materia.nombre, docente: md.docente, t: md.t || [], notas: md.notas, acts: acts};
+      })
     });
   }catch(e){ console.error('avisos', e); }
 }
@@ -531,7 +534,7 @@ async function cargarCalificaciones(){
 
   // Curso de ese año: el actual, o el de las notas
   // Actividades de cada insumo: la base solo entrega las suyas y sus propias notas
-  var ract = await sb.from('actividades').select('id,materia_id,trimestre,insumo,titulo,fecha,actividad_notas(nota)')
+  var ract = await sb.from('actividades').select('id,materia_id,trimestre,insumo,titulo,fecha,actividad_notas(nota,updated_at)')
     .eq('periodo', periodoSel).eq('actividad_notas.estudiante_id', estudianteId).order('fecha').order('id');
   actividadesMap = {};
   (ract.data||[]).forEach(function(a){
