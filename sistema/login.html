@@ -288,11 +288,11 @@ function showError(msg) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'login-error';
-    el.style.cssText = 'margin:0 0 14px;align-items:center;gap:8px;';
+    el.style.cssText = 'margin:0 0 14px;line-height:1.5;overflow-wrap:anywhere;';
     document.querySelector('form').insertAdjacentElement('beforebegin', el);
   }
   el.innerHTML = '⚠️ ' + msg;
-  el.style.display = 'flex';
+  el.style.display = 'block';
 }
 function hideError() {
   const el = document.getElementById('login-error');
