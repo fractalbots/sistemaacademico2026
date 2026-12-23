@@ -489,7 +489,7 @@ async function avisosRepresentante(){
       nombre: perfilActual ? ((perfilActual.apellidos||'')+' '+(perfilActual.nombres||'')).trim().toUpperCase() : '',
       cedula: perfilActual ? perfilActual.cedula : '',
       representante: rr.data ? (rr.data.representante||'') : '',
-      materias: materiasData.map(function(md){ return {nombre: md.materia.nombre, t: md.t || []}; })
+      materias: materiasData.map(function(md){ return {id: md.materia.id, nombre: md.materia.nombre, docente: md.docente, t: md.t || []}; })
     });
   }catch(e){ console.error('avisos', e); }
 }
